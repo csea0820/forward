@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeMate · iOS 高保真交互原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============ tokens（对应 UI交互原型说明 8.3 视觉风格） ============ */
+:root{
+  --bg:#F7F4EF; --card:#FFFFFF; --ink:#33312C; --ink2:#6E6A61; --ink3:#9C968A;
+  --line:rgba(51,49,44,.09); --line2:rgba(51,49,44,.16);
+  --sage:#5E7F6C; --amber:#B9822F; --slateblue:#4E6E86; --mauve:#7A6280;
+  --sage-soft:#E9F0EA; --amber-soft:#F8EFDF; --blue-soft:#E7EEF5; --mauve-soft:#F0EAF5;
+  --amber-bar:#E5C089; --danger:#A8574B;
+  --r-card:16px; --r-btn:10px; --pad:20px; --gap:12px;
+  --serif:"Noto Serif SC",serif; --sans:"Noto Sans SC",-apple-system,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --s:1;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans); color:var(--ink); background:#EDE8E0;
+  font-size:14px; line-height:1.65;
+  background-image:
+    radial-gradient(circle at 12% 8%,rgba(94,127,108,.07),transparent 42%),
+    radial-gradient(circle at 88% 22%,rgba(185,130,47,.06),transparent 38%),
+    linear-gradient(#EDE8E0,#E7E1D8);
+  background-attachment:fixed;
+}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.28;z-index:9999;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+
+/* ============ 顶栏 ============ */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(237,232,224,.93);backdrop-filter:blur(14px);border-bottom:1px solid var(--line2)}
+.topbar-in{max-width:1560px;margin:0 auto;padding:14px 28px;display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.brand{font-family:var(--serif);font-size:23px;font-weight:700;letter-spacing:.5px;line-height:1.1}
+.brand small{display:block;font-family:var(--sans);font-size:11px;font-weight:400;color:var(--ink3);letter-spacing:2.4px;margin-top:5px;text-transform:uppercase}
+.nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.nav a{font-size:12.5px;padding:6px 13px;border-radius:999px;color:var(--ink2);text-decoration:none;border:1px solid transparent;transition:.2s}
+.nav a:hover{background:#fff;border-color:var(--line);color:var(--ink)}
+.zoom{display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.zoom button{font:inherit;font-size:11px;padding:4px 10px;border:0;background:none;border-radius:999px;color:var(--ink2);cursor:pointer}
+.zoom button.on{background:var(--ink);color:#F7F4EF}
+.legend{max-width:1560px;margin:0 auto;padding:0 28px 12px;display:flex;gap:20px;flex-wrap:wrap;font-size:11.5px;color:var(--ink3)}
+.legend b{color:var(--ink2);font-weight:500}
+
+/* ============ split：一个页面 = 左原型 + 右标注 ============ */
+main{max-width:1560px;margin:0 auto;padding:8px 28px 80px}
+.split{padding:44px 0 8px;border-top:1px solid var(--line2)}
+.split:first-child{border-top:0}
+.split-head{display:flex;align-items:baseline;gap:16px;margin-bottom:6px;flex-wrap:wrap}
+.split-idx{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:1.5px}
+.split-title{font-family:var(--serif);font-size:27px;font-weight:700}
+.split-sub{font-size:12.5px;color:var(--ink3);margin-left:auto;font-family:var(--mono)}
+.split-goal{font-size:13px;color:var(--ink2);max-width:820px;margin-bottom:26px}
+.grid{display:grid;grid-template-columns:minmax(0,auto) minmax(340px,1fr);gap:40px;align-items:start}
+@media(max-width:1080px){.grid{grid-template-columns:1fr}}
+
+/* ============ iPhone 画框 ============ */
+.phone-col{position:sticky;top:calc(var(--tb,120px) + 18px)}
+.phone{width:calc(375px * var(--s));height:calc(812px * var(--s));transition:width .3s,height .3s}
+.frame{width:375px;height:812px;transform:scale(var(--s));transform-origin:0 0;
+  background:var(--bg);border-radius:44px;overflow:hidden;position:relative;
+  box-shadow:0 0 0 11px #1C1B18,0 0 0 12.5px #3A3833,0 30px 60px -18px rgba(40,35,25,.5),0 6px 14px rgba(40,35,25,.14);
+  display:flex;flex-direction:column}
+.frame::before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:118px;height:30px;background:#1C1B18;border-radius:999px;z-index:40}
+.statusbar{height:52px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font-size:13px;font-weight:500;position:relative;z-index:41;background:var(--bg)}
+.statusbar .sb-r{display:flex;align-items:center;gap:5px}
+.scr{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative;padding:0 var(--pad) 100px}
+.scr::-webkit-scrollbar{display:none}
+.navbar{flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);position:relative;z-index:30;background:var(--bg)}
+.navbar .nb-title{font-family:var(--serif);font-size:16px;font-weight:600;position:absolute;left:50%;transform:translateX(-50%)}
+.navbar button{font:inherit;font-size:14px;color:var(--sage);background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:3px}
+.navbar .nb-r{display:flex;gap:16px;align-items:center}
+.tabbar{flex:none;height:82px;display:grid;grid-template-columns:repeat(4,1fr);align-items:start;padding:8px 6px 0;
+  background:rgba(255,255,255,.72);backdrop-filter:blur(18px);border-top:1px solid var(--line);position:relative;z-index:30}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--ink3);cursor:pointer;padding-top:6px;transition:.2s}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--sage);font-weight:500}
+.tab.on svg{stroke-width:1.9}
+.hind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:999px;background:rgba(51,49,44,.28);z-index:35}
+
+/* ============ iOS 基础组件 ============ */
+.greet{font-family:var(--serif);font-size:24px;font-weight:600;line-height:1.35;margin:14px 0 4px;letter-spacing:.2px}
+.greet-sub{font-size:13px;color:var(--ink2);margin-bottom:16px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(150deg,#CFC3AE,#A89B86);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.avatar.a1{background:linear-gradient(150deg,#93A88F,#5E7F6C)}
+.card{background:var(--card);border-radius:var(--r-card);padding:var(--pad);box-shadow:0 1px 2px rgba(51,49,44,.04),0 8px 24px -14px rgba(51,49,44,.18);border:1px solid rgba(255,255,255,.6)}
+.card + .card{margin-top:var(--gap)}
+.sec-header{display:flex;align-items:baseline;justify-content:space-between;margin:26px 2px 11px}
+.sec-header h3{font-size:13px;font-weight:500;color:var(--ink2);letter-spacing:.4px}
+.sec-header a{font-size:12.5px;color:var(--ink3);text-decoration:none}
+.sec-header a:hover{color:var(--sage)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--sage-soft);color:var(--sage);font-weight:500;line-height:1.4}
+.tag.amber{background:var(--amber-soft);color:var(--amber)}
+.tag.blue{background:var(--blue-soft);color:var(--slateblue)}
+.tag.mauve{background:var(--mauve-soft);color:var(--mauve)}
+.tag.gray{background:rgba(51,49,44,.06);color:var(--ink2)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.btn{font:inherit;font-size:14px;border-radius:var(--r-btn);padding:11px 16px;border:1px solid var(--line2);background:#fff;color:var(--ink);cursor:pointer;transition:.18s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--ink3);transform:translateY(-.5px)}
+.btn.primary{background:var(--sage);border-color:var(--sage);color:#fff;font-weight:500}
+.btn.primary:hover{background:#547360}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink2);padding:8px 10px;font-size:13px}
+.btn.ghost:hover{background:rgba(51,49,44,.05)}
+.btn.full{width:100%}
+.btn.sm{font-size:12.5px;padding:7px 12px}
+.btn.danger{color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btnrow .btn{flex:1;min-width:0}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.meta-row{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink3)}
+.quiet{font-size:12.5px;color:var(--ink3);line-height:1.6}
+.serif-q{font-family:var(--serif);font-size:16px;line-height:1.75;color:var(--ink)}
+
+/* ============ 标注：热区 / 说明面板 ============ */
+[data-anno]{cursor:pointer;transition:box-shadow .2s,transform .2s;position:relative}
+[data-anno]::after{content:attr(data-anno);position:absolute;margin-left:-2px;margin-top:-2px;
+  font:500 9.5px/1 var(--mono);color:#fff;background:var(--ink);border-radius:4px;padding:2px 4px;z-index:22;opacity:.72;transition:.2s;pointer-events:none}
+[data-anno]:hover::after{opacity:1}
+[data-anno].hot{box-shadow:0 0 0 2.5px var(--amber),0 10px 26px -10px rgba(185,130,47,.5)!important;transform:translateY(-1px)}
+.spec{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(51,49,44,.04)}
+.spec + .spec{margin-top:16px}
+.spec-h{padding:13px 18px;background:rgba(51,49,44,.03);border-bottom:1px solid var(--line);font-size:12px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+.spec-h span{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:0;text-transform:none}
+.spec-b{padding:18px}
+.spec-b p{font-size:13px;color:var(--ink2);margin-bottom:10px}
+.spec-b h4{font-size:12.5px;font-weight:500;color:var(--ink);margin:16px 0 6px;display:flex;align-items:center;gap:7px}
+.spec-b h4:first-child{margin-top:0}
+.spec-b h4::before{content:"";width:3px;height:12px;background:var(--sage);border-radius:2px}
+ul.tight{list-style:none}
+ul.tight li{font-size:12.5px;color:var(--ink2);padding-left:16px;position:relative;margin-bottom:7px;line-height:1.6}
+ul.tight li::before{content:"–";position:absolute;left:2px;color:var(--amber)}
+ul.tight li b{color:var(--ink);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:500;color:var(--ink3);font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;padding:0 8px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:8px 8px 8px 0;border-bottom:1px solid rgba(51,49,44,.05);color:var(--ink2);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td b{color:var(--ink);font-weight:500}
+td:first-child{color:var(--ink);font-weight:500}
+code,.mono{font-family:var(--mono);font-size:11.5px;background:rgba(51,49,44,.06);padding:1px 5px;border-radius:4px;color:var(--ink)}
+pre{font-family:var(--mono);font-size:11.5px;line-height:1.75;background:#2B2A26;color:#D8D3C8;padding:14px 16px;border-radius:10px;overflow-x:auto;margin:10px 0}
+pre .k{color:#C8A56A}pre .t{color:#8FA98F}pre .c{color:#7C7768}pre .s{color:#B8A0C0}
+.tree{font-family:var(--mono);font-size:11.5px;line-height:1.9;color:var(--ink2);white-space:pre;overflow-x:auto}
+.tree b{color:var(--ink);font-weight:500}
+.tree i{color:var(--ink3);font-style:normal}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 8px;border-radius:6px;font-weight:500;white-space:nowrap}
+.st.done{background:var(--sage-soft);color:var(--sage)}
+.st.now{background:var(--amber-soft);color:var(--amber)}
+.st.next{background:rgba(51,49,44,.05);color:var(--ink3)}
+.st.pend{background:var(--blue-soft);color:var(--slateblue)}
+.st.over{background:var(--amber-soft);color:var(--amber);border-left:2.5px solid var(--amber-bar)}
+.warn{background:var(--amber-soft);border-left:3px solid var(--amber);padding:11px 14px;border-radius:0 8px 8px 0;font-size:12.5px;color:#7A5A22;margin:12px 0}
+.rule{background:var(--sage-soft);border-left:3px solid var(--sage);padding:11px 14px;border-radius:0 8px 8px 0;font-size:12.5px;color:#3E5A4A;margin:12px 0}
+/* 状态切换 tab */
+.state-tabs{display:flex;gap:4px;background:rgba(51,49,44,.05);padding:4px;border-radius:12px;margin-bottom:16px;flex-wrap:wrap}
+.state-tabs button{font:inherit;font-size:12px;padding:7px 12px;border:0;background:none;border-radius:8px;color:var(--ink2);cursor:pointer;transition:.2s;white-space:nowrap}
+.state-tabs button:hover{color:var(--ink)}
+.state-tabs button.on{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 4px rgba(51,49,44,.12)}
+.sview{display:none}.sview.on{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rise>*{animation:rise .55s cubic-bezier(.2,.7,.3,1) backwards}
+.rise>*:nth-child(1){animation-delay:.04s}.rise>*:nth-child(2){animation-delay:.1s}
+.rise>*:nth-child(3){animation-delay:.16s}.rise>*:nth-child(4){animation-delay:.22s}
+.rise>*:nth-child(5){animation-delay:.28s}.rise>*:nth-child(6){animation-delay:.34s}
+/* 覆盖层（sheet / alert） */
+.ovl{position:absolute;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(28,27,24,.32);backdrop-filter:blur(2px)}
+.ovl.on{display:flex;animation:fade .2s}
+.ovl.center{align-items:center;padding:0 30px}
+.sheet{width:100%;background:var(--bg);border-radius:22px 22px 0 0;padding:8px 20px 30px;animation:up .32s cubic-bezier(.2,.8,.25,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet-grab{width:36px;height:4px;border-radius:999px;background:var(--line2);margin:6px auto 14px}
+.sheet-title{font-family:var(--serif);font-size:17px;font-weight:600;text-align:center;margin-bottom:4px}
+.alert{width:100%;max-width:270px;background:rgba(247,244,239,.97);backdrop-filter:blur(20px);border-radius:14px;overflow:hidden;text-align:center;box-shadow:0 20px 50px -12px rgba(0,0,0,.35);animation:pop .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.alert-b{padding:18px 16px}
+.alert-t{font-size:15px;font-weight:500;margin-bottom:5px}
+.alert-m{font-size:12px;color:var(--ink2);line-height:1.55}
+.alert-r{display:flex;border-top:1px solid var(--line2)}
+.alert-r button{flex:1;font:inherit;font-size:14px;padding:11px;background:none;border:0;cursor:pointer;color:var(--sage)}
+.alert-r button + button{border-left:1px solid var(--line2);font-weight:600}
+.alert-r button.danger{color:var(--danger)}
+/* 底部固定操作区 */
+.dockbar{position:absolute;bottom:82px;left:0;right:0;z-index:32;padding:12px var(--pad) 14px;
+  background:linear-gradient(transparent,rgba(247,244,239,.86) 22%,var(--bg) 48%)}
+.dockbar.row{display:flex;gap:10px}
+/* 分组列表行 */
+.grow{display:flex;align-items:flex-start;gap:11px;padding:13px 2px;border-bottom:1px solid var(--line);cursor:pointer;transition:.18s}
+.grow:last-child{border-bottom:0}
+.grow:hover{background:rgba(94,127,108,.05)}
+.grow .bar{width:3px;align-self:stretch;border-radius:2px;background:var(--sage);flex:none;margin:2px 0}
+.grow.over .bar{background:var(--amber-bar)}
+.grow.pause .bar{background:var(--line2)}
+.grow .gmain{flex:1;min-width:0}
+.grow .gname{font-size:15px;font-weight:500;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.grow .gsub{font-size:12px;color:var(--ink3);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.grow .gsub .sep{color:var(--line2)}
+/* 任务行 */
+.task{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;transition:.18s}
+.task:last-child{border-bottom:0}
+.task:hover{background:rgba(94,127,108,.05)}
+.cbx{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--line2);flex:none;display:grid;place-items:center;transition:.2s;background:#fff}
+.cbx.on{background:var(--sage);border-color:var(--sage)}
+.cbx.on::after{content:"";width:6px;height:10px;border:2px solid #fff;border-top:0;border-left:0;transform:rotate(40deg) translate(-1px,-1px)}
+.cbx.pause{border-style:dashed;background:none}
+.cbx.prog{border-color:var(--sage);background:conic-gradient(var(--sage) 0 62%,transparent 0)}
+.tname{flex:1;min-width:0;font-size:14px}
+.tname.done{color:var(--ink3);text-decoration:line-through}
+.tname small{display:block;font-size:11.5px;color:var(--ink3);text-decoration:none;margin-top:2px;font-weight:400}
+.actions{display:flex;gap:2px;opacity:0;transition:.2s;flex:none}
+.task:hover .actions,.grow:hover .actions{opacity:1}
+.actions button{font:inherit;font-size:11px;padding:4px 7px;border:1px solid var(--line);background:#fff;border-radius:6px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.actions button:hover{border-color:var(--sage);color:var(--sage)}
+/* 进度条 */
+.prog{height:4px;background:rgba(51,49,44,.08);border-radius:999px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--sage);border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.25,1)}
+/* 阶段 */
+.mile{display:flex;gap:12px;padding:12px 0;position:relative}
+.mile-rail{width:16px;flex:none;display:flex;flex-direction:column;align-items:center}
+.mile-dot{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--line2);background:var(--bg);flex:none;margin-top:3px}
+.mile.done .mile-dot{background:var(--sage);border-color:var(--sage)}
+.mile.now .mile-dot{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.mile-line{flex:1;width:1.5px;background:var(--line2);margin-top:4px}
+.mile.done .mile-line{background:var(--sage)}
+.mile-b{flex:1;min-width:0;padding-bottom:4px}
+.mile-t{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:8px}
+.mile.done .mile-t{color:var(--ink2)}
+.mile-m{font-size:12px;color:var(--ink3);margin-top:3px}
+/* 消息 */
+.msg{display:flex;margin-bottom:14px;max-width:100%}
+.msg.u{justify-content:flex-end}
+.bub{max-width:79%;padding:10px 14px;border-radius:17px;font-size:14.5px;line-height:1.6}
+.msg.a .bub{background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px;color:var(--ink)}
+.msg.u .bub{background:var(--sage);color:#fff;border-bottom-right-radius:5px}
+.bub time{display:block;font-size:10.5px;opacity:.55;margin-top:5px;text-align:right;font-family:var(--mono)}
+.typing{display:inline-flex;gap:3px;padding:14px 16px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--ink3);animation:bl 1.3s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.msgcard{background:#fff;border:1px solid var(--line2);border-radius:14px;padding:14px 15px;max-width:88%;box-shadow:0 6px 18px -12px rgba(51,49,44,.3)}
+.msgcard .mc-k{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.msgcard .mc-k::before{content:"";width:12px;height:1.5px;background:var(--amber)}
+.mc-row{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.mc-row:last-of-type{border-bottom:0}
+.mc-row i{font-style:normal;color:var(--ink3)}
+.mc-row b{font-weight:500;text-align:right}
+.mc-src{font-size:11px;color:var(--ink3);background:rgba(51,49,44,.04);padding:6px 9px;border-radius:6px;margin:9px 0 2px;line-height:1.5}
+.mc-btns{display:flex;gap:7px;margin-top:11px}
+.mc-btns .btn{flex:1;font-size:12.5px;padding:8px 6px}
+/* 输入区 */
+.compbar{position:absolute;left:0;right:0;bottom:82px;z-index:33;background:rgba(255,255,255,.9);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:10px var(--pad) 12px;box-shadow:0 -8px 24px -18px rgba(51,49,44,.4)}
+.compbar .row{display:flex;gap:8px;align-items:flex-end}
+.ta{flex:1;background:var(--bg);border:1px solid var(--line2);border-radius:18px;padding:9px 14px;font:inherit;font-size:14px;color:var(--ink);min-height:38px;max-height:96px;overflow-y:auto;outline:none;transition:.2s}
+.ta:focus{border-color:var(--sage);background:#fff}
+.ta:empty::before{content:attr(data-ph);color:var(--ink3)}
+.sendb{width:34px;height:34px;border-radius:50%;background:var(--sage);border:0;color:#fff;cursor:pointer;flex:none;display:grid;place-items:center;transition:.2s}
+.sendb:hover{background:#547360;transform:scale(1.06)}
+.sendb:disabled{background:var(--line2);cursor:not-allowed}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:9px}
+.chips::-webkit-scrollbar{display:none}
+.chip{font:inherit;font-size:12px;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:.18s}
+.chip:hover{border-color:var(--sage);color:var(--sage);background:var(--sage-soft)}
+.chip.on{background:var(--sage);color:#fff;border-color:var(--sage)}
+/* 筛选 sheet */
+.fgroup{margin-bottom:18px}
+.fgroup>.lbl{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+.searchbox{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink3);font-size:14px}
+.searchbox input{flex:1;border:0;outline:none;font:inherit;background:none;color:var(--ink)}
+/* 说明性图例点 */
+.mini{font-size:11px;color:var(--ink3);font-family:var(--mono)}
+footer{max-width:1560px;margin:0 auto;padding:30px 28px 60px;border-top:1px solid var(--line2);font-size:12px;color:var(--ink3);display:flex;gap:30px;flex-wrap:wrap}
+footer b{color:var(--ink2);font-weight:500}
+.hidden{display:none!important}
+
+/* ============ 全局视图：状态机 / 矩阵 / 待确认 ============ */
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:18px;align-items:start}
+.board.wide{grid-template-columns:1fr}
+@media(max-width:940px){.board{grid-template-columns:1fr}}
+.fsm{padding:4px 0 0;max-width:960px;margin:0 auto}
+.fsm svg{width:100%;height:auto;display:block;overflow:visible}
+.nd{fill:#fff;stroke:var(--line2);stroke-width:1}
+.nd.hub{fill:#F2F7F4;stroke:var(--sage);stroke-width:1.2}
+.nd.term{fill:#FBF8F3}
+.nd.calc{fill:none;stroke:var(--amber);stroke-width:1.2;stroke-dasharray:4 3}
+.nd-t{font-family:var(--sans);font-size:11.5px;font-weight:500;fill:var(--ink)}
+.nd-v{font-family:var(--mono);font-size:9px;fill:var(--ink3)}
+.e{fill:none;stroke:var(--line2);stroke-width:1.1}
+.e.user{stroke:var(--sage)}
+.e.sys{stroke:var(--amber);stroke-dasharray:4 3}
+.e.back{stroke:#A9A296;stroke-dasharray:1.5 2.5}
+.e.calc{stroke:var(--amber-bar);stroke-dasharray:2 3}
+.e-t{font-family:var(--mono);font-size:8.5px;fill:var(--ink3);stroke:#FFFFFF;stroke-width:3;stroke-linejoin:round;paint-order:stroke}
+.fsm-legend{display:flex;flex-wrap:wrap;gap:14px;padding:10px 2px 0;font-size:11px;color:var(--ink3)}
+.fsm-legend span{display:flex;align-items:center;gap:6px}
+.fsm-legend i{display:block;width:22px;height:0;border-top:1.6px solid var(--line2)}
+.fsm-legend i.u{border-color:var(--sage)}
+.fsm-legend i.s{border-color:var(--amber);border-top-style:dashed}
+.fsm-legend i.b{border-color:#A9A296;border-top-style:dotted}
+.mx td.y{color:var(--sage);font-weight:500}
+.mx td.n{color:var(--ink3)}
+.mx td.x{color:var(--danger);font-weight:500}
+.mx td,.mx th{font-size:11.5px}
+.mx code{font-size:10.5px}
+.open-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.open-item + .open-item{margin-top:12px}
+.open-item h4{font-size:13.5px;font-weight:600;display:flex;gap:9px;align-items:center;margin:0 0 6px}
+.open-item p{font-size:12.5px;color:var(--ink2)}
+.open-item .opt{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.open-item .opt button{font:inherit;font-size:11.5px;padding:5px 11px;border-radius:8px;border:1px solid var(--line2);background:#fff;cursor:pointer;color:var(--ink2)}
+.open-item .opt button.pick{border-color:var(--sage);background:var(--sage-soft);color:var(--sage);font-weight:500}
+.pill{font-family:var(--mono);font-size:9.5px;padding:2px 7px;border-radius:999px;background:rgba(51,49,44,.06);color:var(--ink3);letter-spacing:.5px}
+.pill.q{background:var(--amber-soft);color:var(--amber)}
+.pill.d{background:var(--blue-soft);color:var(--slateblue)}
+/* ============ 交互态（script） ============ */
+.nav a.on{background:#fff;border-color:var(--line);color:var(--ink);font-weight:500}
+@keyframes flashk{0%,72%{background:var(--amber-soft)}100%{background:transparent}}
+.flash{animation:flashk 1.5s ease;border-radius:6px;box-shadow:6px 0 0 var(--amber-soft),-6px 0 0 var(--amber-soft)}
+.jumpable{cursor:pointer;transition:.18s}
+.jumpable:hover{color:var(--amber)}
+.mx tr[data-spec]{transition:background .18s}
+.mx tr[data-spec]:hover{background:var(--sage-soft)}
+.hinthint{font-size:11px;color:var(--ink3);font-family:var(--mono);letter-spacing:.4px}
+button.mini{border:0;background:none;cursor:pointer;padding:3px 7px;border-radius:7px;line-height:1;color:var(--ink3);transition:.18s}
+button.mini:hover{background:rgba(51,49,44,.07);color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">LifeMate<small>iOS 高保真交互原型 · Pre-SwiftUI</small></div>
+    <nav class="nav">
+      <a href="#home">01 首页</a><a href="#goal">02 目标详情</a><a href="#chat">03 AI 对话</a><a href="#fsm">04 状态机</a><a href="#matrix">05 全局矩阵</a><a href="#open">06 待确认</a>
+    </nav>
+    <div class="zoom" id="zoom">
+      <button data-z=".68">68%</button><button data-z=".84" class="on">84%</button><button data-z="1">100%</button>
+    </div>
+  </div>
+  <div class="legend">
+    <span><b>橙色编号</b> = 标注热区，点击左侧组件查看右侧规范</span>
+    <span><b>标签页</b> = 同一页面的不同状态，逐个切换即为验收清单</span>
+    <span><b>依据</b>：PRD 3.3 状态定义 · 数据库设计 4.4/4.5/5.1 · UI 说明第 8 节</span>
+  </div>
+</header>
+<main>
+<section class="split" id="home">
+  <div class="split-head">
+    <span class="split-idx">01 / HOME</span>
+    <h2 class="split-title">首页</h2>
+    <span class="split-sub">HomeView.swift · HomeViewModel</span>
+  </div>
+  <p class="split-goal">首页不是任务清单。四块内容按「AI 有没有话要说 → 当前重点目标 → 最近的我 → 记录入口」排序。空态与提醒态是首页的主要分支，MVP 必须一次做完，否则验收时才发现缺 state。</p>
+
+  <div class="grid">
+    <div class="phone-col">
+      <div class="state-tabs">
+        <button class="on" data-target="home-a">常规态</button>
+        <button data-target="home-b">全新用户</button>
+      </div>
+      <div class="phone"><div class="frame">
+        <div class="statusbar"><span>9:41</span><span class="sb-r">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="var(--ink)"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-linecap="round"><path d="M1 3.6a9.5 9.5 0 0 1 13 0M3.4 6.2a6 6 0 0 1 8.2 0"/><circle cx="7.5" cy="9" r="1.1" fill="var(--ink)" stroke="none"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".6" y=".6" width="21" height="10.8" rx="3" stroke="var(--ink)" stroke-opacity=".4"/><rect x="2.4" y="2.4" width="14" height="7.2" rx="1.6" fill="var(--ink)"/><path d="M23.2 4v4a2 2 0 0 0 0-4z" fill="var(--ink)" fill-opacity=".45"/></svg>
+        </span></div>
+
+        <div class="scr rise">
+          <!-- ============ 常规态 ============ -->
+          <div class="sview on" id="home-a">
+            <div data-anno="A1" style="display:flex;gap:12px;align-items:flex-start;padding:6px 0 2px">
+              <div style="flex:1">
+                <p class="greet">早上好，<br>今天也慢慢来。</p>
+                <p class="greet-sub">上一段行动是 4 天前的一次英语听力。</p>
+              </div>
+              <div class="avatar a1">怡</div>
+            </div>
+
+            <div class="card" data-anno="A2" style="margin-top:14px;background:linear-gradient(160deg,#fff 40%,var(--amber-soft) 260%)">
+              <div class="meta-row">
+                <span class="tag amber"><span class="dot"></span>基于真实记忆</span>
+                <span class="mini">memory:goal_context · conf 0.86</span>
+              </div>
+              <p class="serif-q" style="margin-top:11px">上周你提到想重新开始学习英语。最近工作似乎比较忙，我们不必一下子恢复之前的计划。</p>
+              <p style="font-size:14px;margin-top:9px;color:var(--ink2);line-height:1.7">今天如果有 10 分钟，可以先听一小段英语。</p>
+              <div class="btnrow">
+                <button class="btn primary sm">聊聊这件事</button>
+                <button class="btn sm">调整计划</button>
+                <button class="btn ghost sm">暂时不提醒</button>
+              </div>
+            </div>
+
+            <div class="sec-header"><h3>正在进行的目标</h3><a href="#goal">全部 ›</a></div>
+            <div class="card" data-anno="A3" style="padding:2px 18px">
+              <div class="grow">
+                <span class="bar"></span>
+                <div class="gmain">
+                  <div class="gname">学习英语口语 <span class="tag"><span class="dot"></span>进行中</span></div>
+                  <div class="gsub"><span>阶段 2/4 · 建立每天开口的习惯</span></div>
+                  <div class="gsub" style="margin-top:5px;color:var(--ink2)">上次行动 4 天前 <span class="sep">·</span> <b style="font-weight:500;color:var(--sage)">下一步：一段 10 分钟听力</b></div>
+                  <div class="prog"><i style="width:48%"></i></div>
+                </div>
+                <button class="mini" data-anno="A6" data-open="A6" title="长按目标行呼出快捷菜单">⋯</button>
+              </div>
+              <div class="grow">
+                <span class="bar" style="background:var(--amber-bar)"></span>
+                <div class="gmain">
+                  <div class="gname">坚持运动 <span class="tag amber"><span class="dot"></span>待恢复</span></div>
+                  <div class="gsub"><span>阶段 1/3 · 找回身体节奏</span></div>
+                  <div class="gsub" style="margin-top:5px;color:var(--ink2)">已经 12 天没有记录 <span class="sep">·</span> <b style="font-weight:500;color:var(--amber)">下一步：把目标改小一点</b></div>
+                </div>
+              </div>
+              <div class="grow">
+                <span class="bar" style="background:var(--slateblue)"></span>
+                <div class="gmain">
+                  <div class="gname">完成一个个人产品 <span class="tag blue"><span class="dot"></span>进行中</span></div>
+                  <div class="gsub"><span>阶段 2/4 · 数据与后端</span></div>
+                  <div class="gsub" style="margin-top:5px;color:var(--ink2)">今天记录过 <span class="sep">·</span> <b style="font-weight:500;color:var(--sage)">下一步：细化数据库设计</b></div>
+                  <div class="prog"><i style="width:32%;background:var(--slateblue)"></i></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sec-header"><h3>最近的自己</h3><a href="#matrix">成长时间线 ›</a></div>
+            <div class="card" data-anno="A4">
+              <div class="grow" style="padding-left:0">
+                <span class="bar" style="background:var(--sage)"></span>
+                <div class="gmain">
+                  <div class="gname" style="font-size:14px">进行了 20 分钟英语听力</div>
+                  <div class="gsub"><span>学习英语口语</span><span class="sep">·</span><span>4 天前</span><span class="sep">·</span><span class="tag gray">你记录</span></div>
+                </div>
+              </div>
+              <div class="grow" style="padding-left:0">
+                <span class="bar" style="background:var(--slateblue)"></span>
+                <div class="gmain">
+                  <div class="gname" style="font-size:14px">完成产品首页的初版设计</div>
+                  <div class="gsub"><span>完成一个个人产品</span><span class="sep">·</span><span>5 天前</span><span class="sep">·</span><span class="tag gray">你记录</span></div>
+                </div>
+              </div>
+              <div class="grow" style="padding-left:0">
+                <span class="bar" style="background:var(--amber-bar)"></span>
+                <div class="gmain">
+                  <div class="gname" style="font-size:14px">本周工作比较忙，暂时没有运动</div>
+                  <div class="gsub"><span class="tag amber">AI 抽取 · 待确认</span><span>来自昨天的对话</span></div>
+                  <div class="btnrow" style="margin-top:9px">
+                    <button class="btn sm" style="flex:0 0 auto">确实是这样</button>
+                    <button class="btn ghost sm" style="flex:0 0 auto">不是我说的</button>
+                  </div>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <button class="btn full" data-anno="A5" data-open="A5">记录一件事</button>
+            </div>
+            <p class="quiet" style="text-align:center;margin-top:18px">这里不显示待办数量和逾期红点。</p>
+          </div>
+
+          <!-- ============ 全新用户 ============ -->
+          <div class="sview" id="home-b">
+            <div data-anno="A1" style="padding:6px 0 2px">
+              <p class="greet">下午好，<br>很高兴见到你。</p>
+              <p class="greet-sub">这是 LifeMate 陪你度过的第一天。</p>
+            </div>
+            <div class="card" data-anno="A8">
+              <span class="tag blue"><span class="dot"></span>先聊聊</span>
+              <p class="serif-q" style="margin-top:12px">最近有什么事，是你一直想做、但还没真正开始的吗？</p>
+              <p class="quiet" style="margin-top:9px">不用想得很清楚，随便说两句就好。我会帮你把它变成一个可以慢慢推进的目标。</p>
+              <div class="btnrow"><button class="btn primary">和 LifeMate 聊聊</button></div>
+            </div>
+            <div class="sec-header"><h3>正在进行的目标</h3></div>
+            <div class="card" data-anno="A9" style="text-align:center;padding:34px 20px">
+              <p style="font-size:14px;color:var(--ink2);line-height:1.8">你还没有开始任何目标。</p>
+              <p style="font-size:12.5px;color:var(--ink3);margin-top:6px">不着急，想到再开始也来得及。</p>
+            </div>
+            <div class="sec-header"><h3>最近的自己</h3></div>
+            <div class="card" data-anno="A9" style="text-align:center;padding:28px 20px">
+              <p style="font-size:13px;color:var(--ink3)">还没有记录。做过的事都可以记下来，哪怕很小。</p>
+              <div class="btnrow" style="justify-content:center"><button class="btn ghost" disabled>记录一件事</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar">
+          <div class="tab on"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H4.5a1 1 0 0 1-1-1z"/></svg>首页</div>
+          <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4"/></svg>目标</div>
+          <div class="tab"><svg viewBox="0 0 24 24"><path d="M20.5 12.5c0 4-3.8 7-8.5 7-1 0-2-.1-2.9-.4L4 21l1.2-3.6A7.3 7.3 0 0 1 3.5 12.5c0-3.9 3.8-7 8.5-7s8.5 3.1 8.5 7z"/></svg>对话</div>
+          <div class="tab"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg>成长</div>
+        </div>
+        <div class="hind"></div>
+
+        <!-- A5 记录 Sheet -->
+        <div class="ovl" id="A5">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title">记录一件事</p>
+            <p class="quiet" style="text-align:center;margin-bottom:16px">只记录真实发生的事，不补录就不写。</p>
+            <div class="fgroup">
+              <p class="lbl">关联目标</p>
+              <div class="chips">
+                <button class="chip on">学习英语口语</button><button class="chip">坚持运动</button>
+                <button class="chip">个人产品</button><button class="chip">不关联</button>
+              </div>
+            </div>
+            <div class="fgroup">
+              <p class="lbl">做了什么</p>
+              <div class="ta" contenteditable="true" data-ph="例：听了一段 10 分钟的英语播客，中间走神了两次。" style="min-height:64px"></div>
+            </div>
+            <div class="fgroup">
+              <p class="lbl">投入时长</p>
+              <div class="chips">
+                <button class="chip">5 分钟</button><button class="chip on">15 分钟</button>
+                <button class="chip">30 分钟</button><button class="chip">1 小时</button><button class="chip">记不清</button>
+              </div>
+            </div>
+            <div class="btnrow">
+              <button class="btn">保存</button>
+              <button class="btn primary" data-close>保存并关闭</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- A6 长按快捷菜单 -->
+        <div class="ovl" id="A6">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title">坚持运动</p>
+            <p class="quiet" style="text-align:center;margin-bottom:14px">待恢复 · 阶段 1/3 · 12 天没有记录</p>
+            <div class="card" style="padding:4px 16px">
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">重新开始</div><div class="gsub">状态 will change to active · 需要确认</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">调整计划</div><div class="gsub">把阶段和任务一起改小</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">和 LifeMate 聊聊</div><div class="gsub">带着这个目标的上下文进入对话</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px;color:var(--danger)">放弃这个目标</div><div class="gsub">abandoned · 允许以后重新拾起</div></div></div>
+            </div>
+            <button class="btn full ghost" style="margin-top:14px" data-close>取消</button>
+          </div>
+        </div>
+
+      </div></div>
+      <p class="mini" style="margin-top:12px">375 × 812 pt · iOS 17 安全区 · 长按目标行唤出 A6</p>
+    </div>
+
+    <div class="spec-col">
+      <div class="spec">
+        <div class="spec-h">视图树<span>HomeView.swift</span></div>
+        <div class="spec-b"><div class="tree">HomeView (NavigationStack)
+├─ <b>HomeGreetingSection</b>          A1
+│   ├─ greeting / subtitle
+│   └─ SettingsLink → avatar
+├─ <b>CompanionCard</b>                A2
+│   ├─ ProvenanceBadge (memory_type + confidence)
+│   ├─ Text (serif, 2 段)
+│   └─ CompanionActions (3)
+├─ <b>ActiveGoalsSection</b>           A3
+│   └─ ForEach → <b>GoalRow</b>
+│        ├─ DomainBar (color by domain)
+│        ├─ name + <b>GoalStatusTag</b>
+│        ├─ milestoneCaption / lastActivityCaption
+│        ├─ <b>NextStepHint</b>
+│        └─ ProgressTrack (可选)
+├─ <b>RecentSelfSection</b>            A4
+│   └─ ForEach → <b>LifeEventRow</b>
+│        ├─ title / goal / occurredAt
+│        ├─ <b>SourceTag</b>  (user | ai | system)
+│        └─ if pending: <b>PendingConfirmBar</b>
+│   └─ <b>RecordButton</b>             A5
+├─ <b>RecordSheet</b>                  A5
+├─ <b>GoalQuickMenu</b>                A6
+└─ <b>TabBar</b>                       A7</div></div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">组件规范<span>A1 – A9</span></div>
+        <div class="spec-b">
+          <h4>A1 顶部区域</h4>
+          <ul class="tight">
+            <li>问候语按时段取模板：<b>早/午/晚 + 一句固定文案池</b>，文案池写死在客户端，不由 LLM 生成，避免每天返回不同内容造成抖动。</li>
+            <li>副标题是<b>唯一</b>由服务端计算的动态句：<code>「上一段行动是 {N} 天前的{event_title}」</code>；无任何记录时改为「这是 LifeMate 陪你度过的第一天」。</li>
+            <li><b>N=0</b>（今天记录过）时必须改写成「今天也已经行动过了」，不能出现「0 天前」。</li>
+          </ul>
+          <h4>A2 AI 陪伴卡片</h4>
+          <ul class="tight">
+            <li>数据来自 <code>proactive_events</code>，不是每次进首页现算。服务端定时任务写入 <code>status='pending'</code> 的卡片，客户端只取最近一条未过期的。</li>
+            <li><b>必须展示来源标识</b>：徽章写明依据的 <code>memory_type</code> 与 <code>confidence</code>。置信度 &lt; 0.7 的建议不上首页，改走对话确认。</li>
+            <li>「暂时不提醒」= 对该 goal 设置 <code>mute_until = +7d</code>，不是关闭整个功能，也不能只隐藏这一次。</li>
+            <li>「调整计划」直接进入对话并注入 <code>current_focus = goal_id</code> + 意图 <code>update_goal</code>。</li>
+            <li>无 pending 卡片时<b>整块不渲染</b>，不留空位，也不用泛化鸡汤填充。</li>
+          </ul>
+          <h4>A3 重要目标</h4>
+          <ul class="tight">
+            <li>排序规则：<code>needs_recovery</code> 优先 → <code>priority desc</code> → <code>last_activity_at asc</code>，最多 3 条，第 4 条起折叠进「全部」。</li>
+            <li>「下一步建议」取该目标下 <code>display_status</code> 最靠前的一个任务；没有任务时取未完成阶段的 <code>title</code>；都没有则显示「和 LifeMate 聊聊下一步」。</li>
+            <li><code>progress</code> 不落库，由阶段完成比例计算；阶段数 &lt; 2 的目标<b>不显示进度条</b>，避免 0% 造成压力。</li>
+            <li>待恢复目标用琥珀色，<b>不用红色</b>，也不加感叹号。</li>
+            <li>点击 = 进入详情；长按 = A6 快捷菜单。</li>
+          </ul>
+          <h4>A4 最近的自己 / pending 事件</h4>
+          <ul class="tight">
+            <li>取 <code>life_events</code> 最近 3 条。<b>默认只取 <code>status='confirmed'</code></b>；<code>pending</code> 的排在末尾并带确认条，因为未确认事件不是事实。</li>
+            <li><code>confirmed + source='ai'</code> 显示为「AI 抽取 · 已确认」，与「你记录」区分，让用户看得见 AI 写了什么。</li>
+            <li>「确实是这样」→ <code>status: pending → confirmed</code> 并写 <code>metadata.confirmed_at</code>；「不是我说的」→ <code>rejected</code>，从时间线移除但保留用于评估抽取准确率。</li>
+            <li>确认后要<b>立刻</b>刷新副标题和 A3 的 last_activity，这条记录会同时改变中断检测结果。</li>
+          </ul>
+          <h4>A5 记录 Sheet</h4>
+          <ul class="tight">
+            <li>只有 4 个字段，其中<b>必填只有「做了什么」</b>。其余可选，「不关联」允许生成一条无 goal 的事件。</li>
+            <li>时长以 15 分钟为默认，符合 PRD「小一点，再小一点」。</li>
+            <li>保存 = 一次写两条数据：<code>life_events(action_completed)</code> + 若关联任务则 <code>update_task → completed</code>。</li>
+          </ul>
+          <h4>A6 快捷菜单 / A7 Tab / A8–A9 空态</h4>
+          <ul class="tight">
+            <li>A6 里「放弃这个目标」必须走二次确认 alert，且不进入首页排序，但保留在目标列表的已完成分组。</li>
+            <li>A7 四个 Tab 固定，<b>不加红点</b>。主动触达的唯一入口是 A2 卡片和推送，不做角标累积。</li>
+            <li>A8 新用户首屏改为一个开放问题，不展示功能介绍轮播。</li>
+            <li>A9 目标空态不用插图 + 吉祥物，只留一句不催促的话；「记录一件事」在无目标时置灰而非隐藏，保留可发现性。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">页面状态矩阵<span>验收清单</span></div>
+        <div class="spec-b">
+          <table>
+            <tr><th>状态</th><th>判定条件</th><th>各区块表现</th></tr>
+            <tr><td>常规</td><td>有 ≥1 个活跃目标</td><td>A2 有/无卡片，A3 1–3 条，A4 ≥1 条</td></tr>
+            <tr><td>全新用户</td><td><code>goals</code> 为空</td><td>A2 不渲染，A8 提问卡，A3/A4 空态</td></tr>
+            <tr><td>全部暂停</td><td>所有目标 <code>paused</code></td><td>A3 改为「暂停中的目标」+ 一句「暂停不等于放弃」，进度条全部隐藏</td></tr>
+            <tr><td>有中断提醒</td><td>存在 <code>needs_recovery</code></td><td>该目标置顶且琥珀色；A2 卡片固定为恢复建议</td></tr>
+            <tr><td>有 pending 事件</td><td><code>status='pending'</code> ≥1</td><td>A4 末尾出现确认条，最多展示 2 条，多余的进「成长」页处理</td></tr>
+            <tr><td>久未打开</td><td>距上次打开 &gt; 14 天</td><td>顶部插入一条「回来看看」卡片，<b>不做</b>「你已经 14 天没打卡」的措辞</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">数据契约<span>GET /v1/home</span></div>
+        <div class="spec-b">
+<pre><span class="c">// 一次请求返回首页全部区块，避免 4 个接口 4 次往返</span>
+{
+  <span class="k">"greeting"</span>: { <span class="k">"template_id"</span>:<span class="s">"morning_2"</span>,
+              <span class="k">"subtitle"</span>:<span class="s">"上一段行动是 4 天前的一次英语听力"</span> },
+  <span class="k">"companion"</span>: {                          <span class="c">// null 则不渲染 A2</span>
+    <span class="k">"proactive_event_id"</span>:<span class="s">"uuid"</span>,
+    <span class="k">"goal_id"</span>:<span class="s">"uuid"</span>, <span class="k">"text"</span>:<span class="s">"…"</span>,
+    <span class="k">"provenance"</span>:{ <span class="k">"memory_type"</span>:<span class="s">"goal_context"</span>,
+                  <span class="k">"confidence"</span>:0.86 }
+  },
+  <span class="k">"focus_goals"</span>:[{
+    <span class="k">"goal_id"</span>:<span class="s">"uuid"</span>, <span class="k">"title"</span>:<span class="s">"学习英语口语"</span>,
+    <span class="k">"status"</span>:<span class="s">"active"</span>, <span class="k">"display_status"</span>:<span class="s">"active"</span>,
+    <span class="k">"domain_color"</span>:<span class="s">"sage"</span>,
+    <span class="k">"milestone_caption"</span>:<span class="s">"阶段 2/4 · 建立每天开口的习惯"</span>,
+    <span class="k">"last_activity_at"</span>:<span class="s">"…"</span>, <span class="k">"progress"</span>:0.48,
+    <span class="k">"next_task"</span>:{ <span class="k">"task_id"</span>:<span class="s">"uuid"</span>,
+                  <span class="k">"title"</span>:<span class="s">"完成一段 10 分钟听力"</span>,
+                  <span class="k">"display_status"</span>:<span class="s">"overdue"</span> }
+  }],
+  <span class="k">"recent_events"</span>:[{
+    <span class="k">"event_id"</span>:<span class="s">"uuid"</span>, <span class="k">"event_type"</span>:<span class="s">"action_completed"</span>,
+    <span class="k">"title"</span>:<span class="s">"…"</span>, <span class="k">"occurred_at"</span>:<span class="s">"…"</span>,
+    <span class="k">"source"</span>:<span class="s">"ai"</span>, <span class="k">"status"</span>:<span class="s">"pending"</span>,
+    <span class="k">"goal_title"</span>:<span class="s">"坚持运动"</span>
+  }]
+}</pre>
+          <div class="rule"><b>display_status 由服务端下发。</b>客户端不比较时间戳、不自行推断逾期，规则见《数据库详细设计》4.4.3。首页目前唯一用到逾期信息的地方是 A3 的下一步建议文案，且只用中性表述「这个任务已过截止时间」。</div>
+          <h4>实现要点</h4>
+          <ul class="tight">
+            <li>整页 <code>List</code> 不用 <code>ScrollView+VStack</code>，因为 A3/A4 需要下拉刷新与系统级滑动动效；卡片背景靠 <code>.scrollContentBackground(.hidden)</code> 覆盖。</li>
+            <li>A2 卡片高度不固定（1–3 句），用 <code>dynamicTypeSize</code> 到 <code>.accessibility2</code> 做过测高，避免首屏跳动。</li>
+            <li>区块顺序、可见性全部由服务端返回的字段决定，客户端<b>不写</b>「如果 goals 为空就隐藏」之外的业务判断。</li>
+          </ul>
+          <h4>红线自查</h4>
+          <ul class="tight">
+            <li>无连续打卡火焰、无待办总数、无逾期红点、无排行榜、无徽章。</li>
+            <li>空态与文案不得出现「你还没有…」「别放弃」这类施加压力的句式。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="split" id="goal">
+  <div class="split-head">
+    <span class="split-idx">02 / GOAL DETAIL</span>
+    <h2 class="split-title">目标详情</h2>
+    <span class="split-sub">GoalDetailView.swift · 最复杂的一屏</span>
+  </div>
+  <p class="split-goal">目标详情承担两件事：让用户重新想起<b>为什么开始</b>，以及给出<b>今天能做的下一步</b>。所有任务状态分支都在这一页验收 —— 6 种展示态、5 种持久态、按状态渲染的操作按钮。</p>
+
+  <div class="grid">
+    <div class="phone-col">
+      <div class="state-tabs">
+        <button class="on" data-target="goal-a">进行中</button>
+        <button data-target="goal-b">待恢复</button>
+        <button data-target="goal-c">已放弃</button>
+      </div>
+      <div class="phone"><div class="frame">
+        <div class="statusbar"><span>9:41</span><span class="sb-r">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="var(--ink)"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".6" y=".6" width="21" height="10.8" rx="3" stroke="var(--ink)" stroke-opacity=".4"/><rect x="2.4" y="2.4" width="14" height="7.2" rx="1.6" fill="var(--ink)"/></svg>
+        </span></div>
+        <div class="navbar">
+          <button>‹ 目标</button>
+          <span class="nb-title">目标详情</span>
+          <div class="nb-r">
+            <button style="font-size:19px" data-open="C5">⋯</button>
+          </div>
+        </div>
+
+        <div class="scr rise">
+          <!-- ============ 进行中 ============ -->
+          <div class="sview on" id="goal-a">
+            <div data-anno="B1" style="padding-top:8px">
+              <div class="meta-row" style="gap:7px">
+                <span class="tag"><span class="dot"></span>进行中</span>
+                <span class="tag blue">学习成长</span>
+              </div>
+              <h2 style="font-family:var(--serif);font-size:26px;font-weight:700;margin:10px 0 6px;line-height:1.3">学习英语口语</h2>
+              <p class="quiet">开始于 10 月 8 日 <span style="color:var(--line2)">·</span> 期望 2027 年 4 月底 <span style="color:var(--line2)">·</span> 已超出原计划 12 天</p>
+              <p class="mini" style="margin-top:9px;color:var(--amber)">⌄ 时间已经过去了，但目标状态仍是「进行中」</p>
+            </div>
+
+            <div class="card" data-anno="B2" style="margin-top:20px;background:linear-gradient(180deg,#fff,#FBF8F2)">
+              <div class="sec-header" style="margin:0 0 9px"><h3>为什么想做这件事</h3></div>
+              <p class="serif-q" style="font-size:15.5px">「我不想在需要开口的时候，还是只能掏出翻译软件。」</p>
+              <div class="mc-src">来源：2026-10-08 你创建目标时的原话 <span class="mono">memory:goal_context</span></div>
+            </div>
+
+            <div class="card" data-anno="B3">
+              <div class="sec-header" style="margin:0 0 10px"><h3>目标与预期结果</h3><a data-open="C6">编辑 ›</a></div>
+              <table>
+                <tr><td style="width:64px">目标描述</td><td>能进行日常交流，可以听懂不含字幕的日常英语播客的大意。</td></tr>
+                <tr><td>预期结果</td><td>半年内能独立点餐、问路、做一次 5 分钟的自我介绍。</td></tr>
+              </table>
+            </div>
+
+            <div class="sec-header"><h3>阶段计划</h3><a data-open="C7">调整 ›</a></div>
+            <div class="card" data-anno="B4" style="padding:8px 18px">
+              <div class="mile done">
+                <div class="mile-rail"><span class="mile-dot"></span><span class="mile-line"></span></div>
+                <div class="mile-b"><div class="mile-t">重新建立语感 <span class="st done">已完成</span></div><div class="mile-m">10/08 – 11/02 <span class="sep">·</span> 成果：能听懂课堂用语</div></div>
+              </div>
+              <div class="mile now">
+                <div class="mile-rail"><span class="mile-dot"></span><span class="mile-line"></span></div>
+                <div class="mile-b"><div class="mile-t">建立每天开口的习惯 <span class="st now">当前阶段</span></div><div class="mile-m">11/03 – 12/20 <span class="sep">·</span> 4 个任务，完成 2 个</div>
+                  <div class="prog" style="max-width:180px"><i style="width:50%"></i></div>
+                </div>
+              </div>
+              <div class="mile">
+                <div class="mile-rail"><span class="mile-dot"></span></div>
+                <div class="mile-b"><div class="mile-t" style="color:var(--ink2)">真实场景演练 <span class="st next">未开始</span></div><div class="mile-m">计划 12/21 – 02/28</div></div>
+              </div>
+            </div>
+
+            <div class="sec-header"><h3>这个阶段的行动</h3><a data-open="C3">+ 新建任务</a></div>
+            <div class="card" data-anno="B5" style="padding:2px 18px">
+              <div class="task">
+                <span class="cbx on"></span>
+                <div class="tname done">跟读一段 3 分钟的对话<small>11 月 12 日完成 <span class="sep">·</span> 20 分钟</small></div>
+                <span class="st done">已完成</span>
+              </div>
+              <div class="task">
+                <span class="cbx prog"></span>
+                <div class="tname">整理 20 个高频生活短句<small>进行中 <span class="sep">·</span> 预计 40 分钟</small></div>
+                <span class="st pend">进行中</span>
+              </div>
+              <div class="task" data-open="C1">
+                <span class="cbx"></span>
+                <div class="tname">完成一段 10 分钟听力<small>截止 11 月 20 日 <span class="sep">·</span> 超出 6 天</small></div>
+                <span class="st over">已逾期</span>
+              </div>
+              <div class="task">
+                <span class="cbx pause"></span>
+                <div class="tname" style="color:var(--ink2)">报一次线上外教体验课<small>已暂停 <span class="sep">·</span> 11 月 18 日暂停</small></div>
+                <span class="st next">已暂停</span>
+              </div>
+              <div class="task">
+                <span class="cbx" style="opacity:.35"></span>
+                <div class="tname" style="color:var(--ink3);text-decoration:line-through">背完 500 个考研词汇<small>已放弃 <span class="sep">·</span> 你说不适合现在的节奏</small></div>
+                <span class="st next">已放弃</span>
+              </div>
+            </div>
+
+            <div class="sec-header"><h3>最近行动</h3><a>全部 18 条 ›</a></div>
+            <div class="card" data-anno="B6">
+              <div class="grow" style="padding-left:0">
+                <span class="bar" style="background:var(--sage)"></span>
+                <div class="gmain"><div class="gname" style="font-size:14px">进行了 20 分钟英语听力</div><div class="gsub"><span>11 月 22 日</span><span class="sep">·</span><span class="tag gray">你记录</span><span class="sep">·</span><span>15 分钟</span></div></div>
+              </div>
+              <div class="grow" style="padding-left:0;border-bottom:0">
+                <span class="bar" style="background:var(--sage)"></span>
+                <div class="gmain"><div class="gname" style="font-size:14px">跟读了一段购物场景对话</div><div class="gsub"><span>11 月 12 日</span><span class="sep">·</span><span class="tag gray">你记录</span></div></div>
+              </div>
+              <div class="divider" style="margin:6px 0 12px"></div>
+              <p class="quiet">过去一个月共 <b style="color:var(--ink)">6 次</b>学习记录。分布不均，但没有完全中断。</p>
+            </div>
+
+            <div class="card" data-anno="B7" style="background:linear-gradient(165deg,#fff,#F3F1EC)">
+              <div class="sec-header" style="margin:0 0 10px"><h3>LifeMate 对这个目标的理解</h3><a data-open="C4">查看依据 ›</a></div>
+              <ul class="tight" style="margin-left:-2px">
+                <li><b>你更容易在晚上坚持</b>，78% 的记录发生在 21 点以后。<span class="mini">behavioral · conf 0.81</span></li>
+                <li><b>计划密度偏高时容易断</b>：连续三天以上「每天 30 分钟」的计划，第四天通常没有记录。<span class="mini">behavioral · conf 0.74</span></li>
+                <li>11 月工作强度大，是当前状态，不是长期特点。<span class="mini">current_state · 有效期至 12/05</span></li>
+              </ul>
+              <p class="quiet" style="margin-top:10px">这些是 AI 的推断，不是你说过的话。</p>
+            </div>
+
+            <div class="card" data-anno="B8" style="border-left:3px solid var(--sage)">
+              <p class="mini" style="letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">下一步</p>
+              <p style="font-size:15.5px;line-height:1.6">如果今天只有 10 分钟，先把那段听力听完。它已经超期 6 天，但只需要 10 分钟。</p>
+              <div class="btnrow">
+                <button class="btn primary sm">开始这 10 分钟</button>
+                <button class="btn sm">改小到 5 分钟</button>
+                <button class="btn ghost sm">先不处理</button>
+              </div>
+            </div>
+            <p class="quiet" style="text-align:center;margin-top:20px">放弃目标可以在右上 ⋯ 里做到，随时能重新拾起。</p>
+          </div>
+
+          <!-- ============ 待恢复 ============ -->
+          <div class="sview" id="goal-b">
+            <div data-anno="B1" style="padding-top:8px">
+              <div class="meta-row" style="gap:7px">
+                <span class="tag amber"><span class="dot"></span>待恢复</span>
+                <span class="tag blue">健康</span>
+              </div>
+              <h2 style="font-family:var(--serif);font-size:26px;font-weight:700;margin:10px 0 6px">坚持运动</h2>
+              <p class="quiet">开始于 9 月 2 日 <span style="color:var(--line2)">·</span> 已 12 天没有记录</p>
+            </div>
+
+            <div class="card" data-anno="B9" style="margin-top:18px;background:linear-gradient(160deg,#fff,var(--amber-soft) 300%)">
+              <div class="meta-row"><span class="tag amber">缺少记录，不代表放弃</span></div>
+              <p class="serif-q" style="margin-top:11px;font-size:15.5px">你最后一次记录是 11 月 14 日的一次散步。那之后的 12 天里，你也没有说过要停下。</p>
+              <div class="divider"></div>
+              <p style="font-size:14.5px;margin-bottom:12px">这段时间发生了什么？</p>
+              <div class="chips" style="padding-bottom:12px">
+                <button class="chip">工作变忙了</button><button class="chip">身体不太舒服</button>
+                <button class="chip">提不起劲</button><button class="chip">计划太重了</button><button class="chip">其实在动，只是没记</button>
+              </div>
+              <p class="quiet">选一个就好，也可以直接跳过。你的回答会写进 <code>life_events(life_change)</code>。</p>
+              <div class="btnrow"><button class="btn ghost sm" style="flex:0 0 auto">暂时跳过</button></div>
+            </div>
+
+            <div class="card" data-anno="B10" style="border-left:3px solid var(--amber)">
+              <p class="mini" style="letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">最小行动 · 今天</p>
+              <p style="font-size:15.5px;line-height:1.6">不用回到之前的计划。今天出门走 10 分钟，就算重新开始了。</p>
+              <p class="quiet" style="margin-top:8px">原计划：每周 3 次 × 30 分钟慢跑 <span class="mono">→</span> 建议改为：每周 2 次 × 15 分钟</p>
+              <div class="btnrow">
+                <button class="btn primary sm" data-open="C2">就按这个重新开始</button>
+                <button class="btn sm">先做，之后再说</button>
+                <button class="btn ghost sm">这周先不</button>
+              </div>
+            </div>
+
+            <div class="sec-header"><h3>阶段计划</h3></div>
+            <div class="card" data-anno="B4" style="opacity:.9">
+              <div class="mile now"><div class="mile-rail"><span class="mile-dot"></span><span class="mile-line"></span></div>
+                <div class="mile-b"><div class="mile-t">找回身体节奏 <span class="st pend">中断中</span></div><div class="mile-m">3 个任务 <span class="sep">·</span> 无逾期，暂停的任务不计逾期</div></div></div>
+              <div class="mile"><div class="mile-rail"><span class="mile-dot"></span></div>
+                <div class="mile-b"><div class="mile-t" style="color:var(--ink2)">养成固定时段 <span class="st next">未开始</span></div><div class="mile-m">恢复后重新评估</div></div></div>
+            </div>
+
+            <div class="sec-header"><h3>行动记录</h3></div>
+            <div class="card" data-anno="B6">
+              <div class="grow" style="padding-left:0;border-bottom:0"><span class="bar" style="background:var(--sage)"></span>
+                <div class="gmain"><div class="gname" style="font-size:14px">晚饭后散步约 25 分钟</div><div class="gsub"><span>11 月 14 日</span><span class="sep">·</span><span class="tag gray">你记录</span></div></div></div>
+              <div class="divider"></div>
+              <p class="quiet">9 月至 11 月共 22 次记录，最长一次中断是 18 天。那一次你在两周后自己回来了。</p>
+            </div>
+            <p class="quiet" style="text-align:center;margin-top:20px">「已放弃」也是一个被认真对待过的决定。</p>
+          </div>
+
+          <!-- ============ 已放弃 ============ -->
+          <div class="sview" id="goal-c">
+            <div data-anno="B1" style="padding-top:8px">
+              <div class="meta-row" style="gap:7px"><span class="tag gray"><span class="dot"></span>已放弃</span><span class="tag blue">学习成长</span></div>
+              <h2 style="font-family:var(--serif);font-size:25px;font-weight:600;margin:10px 0 6px;color:var(--ink2)">背完 500 个考研词汇</h2>
+              <p class="quiet">9 月 20 日创建 <span style="color:var(--line2)">·</span> 11 月 8 日放弃 <span style="color:var(--line2)">·</span> 存在 49 天</p>
+            </div>
+            <div class="card" data-anno="B11" style="margin-top:18px">
+              <div class="sec-header" style="margin:0 0 10px"><h3>放弃时的原因</h3></div>
+              <p class="serif-q" style="font-size:15.5px">「现在的节奏不适合背词表，我需要的是能开口的练习，不是词汇量。」</p>
+              <div class="mc-src">来源：2026-11-08 你在对话中的表述 <span class="mono">life_events:motivation_change</span></div>
+              <div class="rule" style="margin-bottom:0">这是合理止损，不是失败。历史数据完整保留。</div>
+            </div>
+            <div class="card" data-anno="B6">
+              <div class="sec-header" style="margin:0 0 8px"><h3>曾经做过的</h3></div>
+              <div class="grow" style="padding:9px 0"><span class="bar" style="background:var(--sage)"></span>
+                <div class="gmain"><div class="gname" style="font-size:14px">完成了 3 次早晨背词，共 42 分钟</div><div class="gsub"><span>10 月</span><span class="sep">·</span><span>3 条记录</span></div></div></div>
+              <div class="grow" style="padding:9px 0;border-bottom:0"><span class="bar" style="background:var(--sage)"></span>
+                <div class="gmain"><div class="gname" style="font-size:14px">这个目标的学习记录仍然计入成长时间线</div><div class="gsub"><span>事实层不因目标放弃而消失</span></div></div></div>
+            </div>
+            <div class="sec-header"><h3>重新拾起</h3></div>
+            <div class="card" data-anno="B12">
+              <p class="quiet" style="margin-bottom:12px">如果哪天又想开始，可以直接恢复。系统会把它当作一次<b style="color:var(--ink);font-weight:500">重新开始</b>，而不是补档。</p>
+              <div class="btnrow"><button class="btn primary sm" style="flex:0 0 auto">重新开始</button><button class="btn ghost sm" style="flex:0 0 auto">删除这个目标</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dockbar row" style="bottom:0;padding-bottom:26px;background:rgba(247,244,239,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line)">
+          <button class="btn" data-open="C8" style="flex:1">记录进展</button>
+          <button class="btn primary" style="flex:1">和 AI 聊聊</button>
+        </div>
+        <div class="hind" style="bottom:6px"></div>
+
+        <!-- C1 任务操作菜单：按 display_status 渲染 -->
+        <div class="ovl" id="C1">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title" style="font-size:16px">完成一段 10 分钟听力</p>
+            <p class="quiet" style="text-align:center;margin-bottom:14px">展示态 已逾期 <span class="mono">status=todo</span> <span class="sep">·</span> 截止 11/20</p>
+            <div class="card" style="padding:4px 16px">
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">开始</div><div class="gsub">→ in_progress</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">完成</div><div class="gsub">→ completed · 写 completed_at，并记一条 action_completed</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">暂停</div><div class="gsub">→ paused · 暂停期间不再计逾期</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">改期</div><div class="gsub">仅更新 due_at，<b style="color:var(--danger);font-weight:500">不写状态</b></div></div></div>
+              <div class="grow" data-open="C9"><div class="gmain"><div class="gname" style="font-size:14.5px;color:var(--danger)">放弃这个任务</div><div class="gsub">→ abandoned · 需要二次确认</div></div></div>
+            </div>
+            <div class="rule" style="margin-top:14px">没有「标记为逾期」这一项。<b>overdue 不可写入</b>，它由 due_at 与 status 计算得出。</div>
+            <button class="btn full ghost" style="margin-top:10px" data-close>关闭</button>
+          </div>
+        </div>
+
+        <!-- C2 恢复确认 -->
+        <div class="ovl center" id="C2">
+          <div class="alert"><div class="alert-b">
+            <p class="alert-t">重新开始「坚持运动」？</p>
+            <p class="alert-m">状态将变为「进行中」，阶段计划改为每周 2 次 × 15 分钟。之前的 22 条记录会保留。</p>
+          </div><div class="alert-r"><button data-close>再想想</button><button data-close>重新开始</button></div></div>
+        </div>
+
+        <!-- C4 Memory 依据 -->
+        <div class="ovl" id="C4">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title">这些结论从哪来</p>
+            <p class="quiet" style="text-align:center;margin-bottom:16px">AI 的推断必须可追溯到真实记录</p>
+            <div class="card">
+              <p style="font-size:14.5px;margin-bottom:8px">你更容易在晚上坚持</p>
+              <div class="mc-row"><i>依据</i><b>22 条 action_completed 的 occurred_at</b></div>
+              <div class="mc-row"><i>计算</i><b>21:00–23:30 占比 78%</b></div>
+              <div class="mc-row"><i>置信度</i><b>0.81 · status=confirmed</b></div>
+              <div class="mc-row"><i>有效期</i><b>滚动 90 天，过期重新计算</b></div>
+            </div>
+            <div class="card">
+              <p style="font-size:14.5px;margin-bottom:8px">计划密度偏高时容易断</p>
+              <div class="mc-row"><i>依据</i><b>3 次连续中断事件</b></div>
+              <div class="mc-row"><i>置信度</i><b>0.74 · 样本偏少</b></div>
+              <div class="mc-btns"><button class="btn sm">不是这样</button><button class="btn sm">同意</button></div>
+            </div>
+            <p class="quiet" style="margin-top:14px">「不是这样」会把这条 memory 置为 invalidated，并从下次对话的上下文中移除。</p>
+            <button class="btn full ghost" style="margin-top:8px" data-close>关闭</button>
+          </div>
+        </div>
+
+        <!-- C5 更多操作 -->
+        <div class="ovl" id="C5">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title">更多操作</p>
+            <div class="card" style="padding:4px 16px">
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">修改目标</div><div class="gsub">title / description / motivation / expected_outcome</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">暂停目标</div><div class="gsub">→ paused · 只能由你主动触发</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">标记完成</div><div class="gsub">→ completed · 需要你确认</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">调整期望时间</div><div class="gsub">只改 target_date，不改状态</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">这个目标的提醒</div><div class="gsub">单独开关，不影响其他目标</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px;color:var(--danger)">放弃目标</div><div class="gsub">→ abandoned · 允许以后重新开始</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px;color:var(--danger)">删除目标及全部数据</div><div class="gsub">含 18 条记录 <span class="sep">·</span> 需逐条确认</div></div></div>
+            </div>
+            <button class="btn full ghost" style="margin-top:14px" data-close>取消</button>
+          </div>
+        </div>
+
+        <!-- C6/C7/C8/C3/C2b：表单类统一由 JS 复用 C5 之外的空壳 -->
+        <div class="ovl center" id="C6"><div class="alert"><div class="alert-b"><p class="alert-t">编辑目标</p><p class="alert-m">原型阶段占位。落地时是 Form：title / description / motivation / expected_outcome / target_date，创建时允许留空的字段编辑时同样允许留空。</p></div><div class="alert-r"><button data-close>取消</button><button data-close>保存</button></div></div></div>
+        <div class="ovl center" id="C7"><div class="alert"><div class="alert-b"><p class="alert-t">调整阶段</p><p class="alert-m">支持改名称、顺序、起止时间。已完成阶段改名要提示会影响成长时间线里的引用。</p></div><div class="alert-r"><button data-close>取消</button><button data-close>保存</button></div></div></div>
+        <div class="ovl center" id="C3"><div class="alert"><div class="alert-b"><p class="alert-t">新建任务</p><p class="alert-m">必填只有 title。estimated_minutes 有「记不清」选项；due_at 为空则该任务永不进入逾期。</p></div><div class="alert-r"><button data-close>取消</button><button data-close>保存</button></div></div></div>
+        <div class="ovl center" id="C8"><div class="alert"><div class="alert-b"><p class="alert-t">记录进展</p><p class="alert-m">复用首页 A5 的 RecordSheet，预置 goal_id。同一份组件，不要写两遍。</p></div><div class="alert-r"><button data-close>取消</button><button data-close>打开</button></div></div></div>
+        <div class="ovl center" id="C9"><div class="alert"><div class="alert-b"><p class="alert-t">放弃这个任务？</p><p class="alert-m">状态变为 abandoned。已有的记录保留，随时可以重新开启。</p></div><div class="alert-r"><button data-close>再想想</button><button class="danger" data-close>放弃</button></div></div></div>
+
+      </div></div>
+      <p class="mini" style="margin-top:12px">点击任务行看 C1 的操作矩阵 · 点右上 ⋯ 看 C5</p>
+    </div>
+
+    <div class="spec-col">
+      <div class="spec">
+        <div class="spec-h">视图树<span>GoalDetailView.swift</span></div>
+        <div class="spec-b"><div class="tree">GoalDetailView (goalID)
+├─ <b>GoalHeaderView</b>              B1
+│   ├─ GoalStatusTag(display_status)
+│   ├─ title / DomainTag
+│   └─ DateCaption + <b>OverrunNote</b>（非红色）
+├─ <b>MotivationCard</b>               B2
+│   └─ QuoteBlock(serif) + ProvenanceLine
+├─ <b>GoalMetaCard</b>                 B3
+│   └─ description / expected_outcome
+├─ <b>MilestoneTimeline</b>            B4
+│   └─ ForEach → <b>MilestoneRow</b>
+│        ├─ Rail(dots + connector)
+│        ├─ status <b>pending|active|completed|skipped</b>
+│        └─ ProgressTrack（≥2 任务时）
+├─ <b>TaskSection</b>                   B5
+│   └─ ForEach → <b>TaskRow</b>
+│        ├─ <b>TaskCheckbox</b> (off|on|prog|pause)
+│        ├─ title + caption(status 说明)
+│        └─ <b>DisplayStatusTag</b>
+│   └─ tap → <b>TaskActionSheet</b>     C1
+├─ <b>RecentActivityCard</b>            B6
+│   └─ LifeEventRow × N + AggregateLine
+├─ <b>GoalMemoryCard</b>                B7
+│   └─ InferenceItem(memory_type, confidence)
+│   └─ tap → <b>MemoryEvidenceSheet</b>  C4
+├─ <b>NextStepCard</b>                  B8  (active)
+│   ├─ <b>InterruptionReasonCard</b>    B9  (needs_recovery)
+│   ├─ <b>MinimalActionCard</b>         B10 (needs_recovery)
+│   ├─ <b>AbandonReasonCard</b>         B11 (abandoned)
+│   └─ <b>RestartCard</b>               B12 (abandoned)
+├─ <b>RecoveryConfirm</b>               C2
+├─ <b>GoalMoreSheet</b>                 C5
+└─ <b>GoalDockBar</b>  记录进展 / 和 AI 聊聊</div>
+          <div class="rule"><b>B8–B12 是同一个位置的互斥分支。</b>用 <code>@ViewBuilder func footer(for status:)</code> 返回不同卡片，不做五套页面。这样状态切换时布局不跳，也让「下一步」永远在屏幕底部固定区之上。</div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">组件规范<span>B1 – B6</span></div>
+        <div class="spec-b">
+          <h4>B1 头部与状态标签</h4>
+          <ul class="tight">
+            <li>状态标签渲染服务端 <code>display_status</code>，取值只可能是目标 6 态；<b>不可能出现 overdue</b>，目标没有逾期态。</li>
+            <li>超过 <code>target_date</code> 时状态仍是 <code>active</code>，只在日期行尾追加「已超出原计划 N 天」，用 <code>--amber</code> 小字，无图标、无红色、无感叹号。</li>
+            <li>N 由服务端算好下发（<code>overdue_days</code>），客户端不比较时间戳，避免时区/时钟漂移导致同一目标两台手机显示不同天数。</li>
+            <li><code>needs_recovery</code> 的日期行改写成「已 N 天没有记录」，<b>不写「已中断 N 天」</b>：没有记录 ≠ 没有发生。</li>
+          </ul>
+          <h4>B2 为什么想做这件事</h4>
+          <ul class="tight">
+            <li>取 <code>goals.motivation</code> <b>原文</b>，禁止 AI 改写或总结 —— 这是用户自己的话，改写会失去唤起感。</li>
+            <li>为 <code>NULL</code> 时整卡不渲染（不是显示「暂无」）。手动创建的目标允许不填 motivation，此时 B7 的推断权重下降，主动陪伴也不引用「初衷」。</li>
+            <li>来源行标注时间 + <code>memory:goal_context</code>，让用户知道这句话是从哪次记录里来的，可以回溯、可以否认。</li>
+          </ul>
+          <h4>B3 目标与预期结果</h4>
+          <ul class="tight">
+            <li>两行表格而不是两个卡片；空字段那一行直接不渲染，避免「预期结果：—」这种填空感。</li>
+            <li>「编辑」进入 Form，字段与建表列一一对应，可空字段可留空（与 C6 一致）。</li>
+          </ul>
+          <h4>B4 阶段计划</h4>
+          <ul class="tight">
+            <li>阶段状态用 <code>pending/active/completed/skipped</code>，<b>与目标、任务三套枚举互不共用</b>。UI 文案：未开始 / 当前阶段 / 已完成 / 已跳过。</li>
+            <li>只有一个 <code>active</code> 阶段：若数据里有多个，服务端按 <code>sort_order</code> 取第一个并在返回里标记 <code>data_warning</code>，客户端不做仲裁。</li>
+            <li>进度条只在阶段内任务数 ≥ 2 时出现；单任务阶段显示完成与否即可，不必显示 0%/100%。</li>
+            <li><code>skipped</code> 阶段保留在时间线上但灰化，不删除 —— 跳过是一个决定。</li>
+            <li>待恢复态（goal-b）里当前阶段标签是 <b>中断中</b>，这只是 UI 文案，DB 仍是 <code>active</code>；真正的中断由父目标 <code>needs_recovery</code> 表达，阶段自身没有这个枚举值。</li>
+          </ul>
+          <h4>B5 任务列表</h4>
+          <ul class="tight">
+            <li>一屏之内展示全部 6 种展示态（goal-a 五条任务刻意覆盖 <code>completed / in_progress / overdue / paused / abandoned</code>，加未开始态在 C1 场景），验收时不依赖测试数据碰运气。</li>
+            <li>排序：<code>in_progress</code> → <code>overdue(计算态)</code> → <code>todo</code> → <code>paused</code> → <code>completed</code> → <code>abandoned</code>，同组内按 <code>sort_order</code>、再按 <code>due_at asc NULLS LAST</code>。<b>已完成与已放弃沉到底部但不折叠</b>，让用户看见自己确实做过。</li>
+            <li>每行右侧状态标签下方必须有一条 caption 说明依据：「截止 11 月 20 日 · 超出 6 天」/「11 月 18 日暂停」。只写「已逾期」是不合格的。</li>
+            <li>逾期行用琥珀色左边条 + 中性文字，<b>禁止</b>红色、删除线、感叹号。已放弃行才有删除线（表示决定，不表示失败）。</li>
+            <li>勾选框四态：<code>off</code> 空心（todo/overdue）、<code>on</code> 实心勾、<code>prog</code> 环形进度（in_progress）、<code>pause</code> 虚线圈。<code>prog</code> 用一个 <code>conicGradient</code>，不做计时器。</li>
+            <li>点行 = 打开 C1 操作菜单；<b>点勾选框 = 直接完成</b>，但已完成/已放弃行的勾选框不可点（要回退需进菜单），避免误触把长任务清掉。</li>
+            <li>任务没有 <code>priority</code> 列（DDL 未含），因此 UI 不做优先级标记。见「待确认清单」。</li>
+          </ul>
+          <h4>B6 最近行动</h4>
+          <ul class="tight">
+            <li>读 <code>life_events</code>，<code>status='confirmed'</code>，<b>不读 tasks.status</b>。任务被放弃后其历史行动记录仍在时间线上，这是「事实层」与「决策层」分离的直接体现。</li>
+            <li>底部汇总句用「过去一个月共 6 次记录，分布不均但没有完全中断」这类<b>事实 + 中性解读</b>，禁止「完成率 33%」。</li>
+            <li>「全部 18 条」跳成长页时间线并带上 <code>goal_id</code> 过滤。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="spec">
+        <div class="spec-h">组件规范<span>B7 – B12 · 推断与恢复</span></div>
+        <div class="spec-b">
+          <h4>B7 LifeMate 对这个目标的理解</h4>
+          <ul class="tight">
+            <li>数据来自 <code>memories</code> 且 <code>goal_id</code> = 本目标、<code>status='active'</code>、未过 <code>valid_until</code>。每条必须带 <code>memory_type</code> 与 <code>confidence</code> 原始数值，不许包装成「我注意到你…」的拟人句代替来源。</li>
+            <li>卡片末尾固定一句「这些是 AI 的推断，不是你说过的话」—— PRD 4.2.3 的硬要求。</li>
+            <li><code>confidence &lt; 0.6</code> 的条目不展示。推断条目上限 3 条，多的进 C4。</li>
+            <li>过期的 <code>current_state</code> 不展示也不参与建议生成，界面上直接消失，不显示「已过期」标签制造负担。</li>
+          </ul>
+          <h4>B8 下一步（active）</h4>
+          <ul class="tight">
+            <li>只有一个建议，不给三条候选 —— 多选项本身就是压力。三个按钮是「接受 / 改小 / 先不」，不是三个不同任务。</li>
+            <li>建议必须能在 <code>tasks</code> 或 <code>life_events</code> 里指回一条具体记录；找不到依据时该卡不渲染，改由「和 AI 聊聊」承接。</li>
+            <li>「开始这 10 分钟」= <code>update_task → in_progress</code> 并写 <code>start_at</code>；「改小到 5 分钟」= 改 <code>estimated_minutes</code>，<b>不改状态、不新建任务</b>。</li>
+            <li>「先不处理」只关闭本次（<code>mute_until = +24h</code>），不写任何状态。</li>
+          </ul>
+          <h4>B9 中断原因（needs_recovery）</h4>
+          <ul class="tight">
+            <li>标题必须先把「缺少记录」和「放弃」分开写清楚，直接对应用户决策 4 中的第 3 条原则。</li>
+            <li>5 个 chip 单选，对应 PRD 4.5.2 的原因分类；「其实在动，只是没记」这一项专门用来修正误判，选它会引导用户补一条 <code>life_events</code> 而不是改计划。</li>
+            <li>选择结果写 <code>life_events(event_type='life_change', source='user', status='confirmed')</code>，同时作为恢复策略的输入（PRD 4.5.4 映射表）。「暂时跳过」什么都不写，只设 <code>mute_until</code>。</li>
+            <li>不提供「其他原因」自由填写入口在同一层 —— 想细说会自然进对话，避免表单化。</li>
+          </ul>
+          <h4>B10 最小行动</h4>
+          <ul class="tight">
+            <li>门槛以「10 分钟内可完成」为上限，来自 PRD 4.5.5。</li>
+            <li>原计划 → 建议计划要<b>并排显示</b>（每周 3 次×30 分 → 每周 2 次×15 分），让用户看清 AI 打算改什么，这是「AI 可以建议但不能擅自改」的界面兑现。</li>
+            <li>「就按这个重新开始」打开 C2 确认；确认后一次事务内做三件事：<code>update_goal_status → active</code>、写 <code>life_events(goal_resumed)</code>、更新阶段/任务的 <code>estimated_minutes</code> 与频率。</li>
+            <li>「先做，之后再说」= 不恢复状态，仅生成一条 10 分钟任务，允许用户先做再说；这条路径必须保留，否则恢复门槛又变高了。</li>
+          </ul>
+          <h4>B11 / B12 已放弃</h4>
+          <ul class="tight">
+            <li>放弃原因取 <code>life_events(motivation_change)</code> 的用户原话；标题是「放弃时的原因」，不是「失败原因」。</li>
+            <li>固定一句规则说明：合理止损，不是失败；历史数据完整保留。</li>
+            <li>「曾经做过的」区块即使在放弃态也要展示 —— 这是本产品与待办工具最大的差别：目标可以放弃，已发生的事实不会消失。</li>
+            <li>「重新开始」= <code>abandoned → active</code>（流转表允许，见 4.5.1），且明确当作重新开始：不重置 <code>created_at</code>、不合并计划、不清空原阶段。</li>
+            <li>「删除目标及全部数据」与「放弃」是两个动作，不能合并：删除走软删 + 逐条确认（C5 最后一项），放弃保留数据。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">任务状态操作矩阵<span>C1 · 唯一权威表</span></div>
+        <div class="spec-b">
+          <table>
+            <tr><th>展示态</th><th>DB status</th><th>可执行</th><th>写入效果</th></tr>
+            <tr><td>未开始</td><td><code>todo</code></td><td>开始 · 完成 · 暂停 · 改期 · 放弃 · 编辑</td><td><code>in_progress</code>+start_at / <code>completed</code>+completed_at / <code>paused</code>+paused_at / 仅 due_at / <code>abandoned</code>+abandoned_at</td></tr>
+            <tr><td>进行中</td><td><code>in_progress</code></td><td>完成 · 暂停 · 改期 · 放弃 · 编辑</td><td>同上；「开始」不出现</td></tr>
+            <tr><td>已逾期</td><td><code>todo</code> 或 <code>in_progress</code></td><td>开始 · 完成 · 暂停 · 改期 · 放弃</td><td>改期是唯一能消除此展示态的操作；<b>无「标记逾期」项</b></td></tr>
+            <tr><td>已暂停</td><td><code>paused</code></td><td>恢复 · 放弃 · 编辑</td><td>恢复 → <code>todo</code>/<code>in_progress</code>（沿用暂停前值）+ 清空 paused_at；暂停态不产逾期</td></tr>
+            <tr><td>已完成</td><td><code>completed</code></td><td>取消完成 · 查看记录</td><td>回退为 <code>in_progress</code>，同时<b>软删对应的 action_completed 事件</b>并在时间线提示「该记录来自一次撤销」</td></tr>
+            <tr><td>已放弃</td><td><code>abandoned</code></td><td>重新开启</td><td>→ <code>todo</code>；已有记录保留</td></tr>
+          </table>
+          <div class="warn"><b>恢复已过期任务必须强制改期。</b>paused 任务 <code>due_at &lt; NOW()</code>，用户点「恢复」时先弹改期确认：顺延新截止日，或明确保留原日期并接受立即进入逾期。二选一之后才写状态，不允许状态与时间自相矛盾（《数据库详细设计》4.4.3 规则 2）。</div>
+          <div class="rule"><b>矩阵由服务端下发。</b><code>GET /v1/goals/{id}</code> 的每个任务返回 <code>allowed_actions: []</code>，客户端按数组渲染按钮，不再重复一份 if-else。枚举、流转、校验、矩阵四处同源。</div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">数据契约<span>GET /v1/goals/{goal_id}</span></div>
+        <div class="spec-b">
+<pre>{
+  <span class="k">"goal"</span>: {
+    <span class="k">"id"</span>:<span class="s">"uuid"</span>, <span class="k">"title"</span>:<span class="s">"学习英语口语"</span>,
+    <span class="k">"domain"</span>:{ <span class="k">"name"</span>:<span class="s">"学习成长"</span>, <span class="k">"color"</span>:<span class="s">"sage"</span> },
+    <span class="k">"status"</span>:<span class="s">"active"</span>, <span class="k">"display_status"</span>:<span class="s">"active"</span>,
+    <span class="k">"description"</span>:<span class="s">"…"</span>, <span class="k">"motivation"</span>:<span class="s">"…"</span>,
+    <span class="k">"expected_outcome"</span>:<span class="s">"…"</span>,
+    <span class="k">"start_date"</span>:<span class="s">"2026-10-08"</span>,
+    <span class="k">"target_date"</span>:<span class="s">"2027-04-30"</span>,
+    <span class="k">"overdue_days"</span>:12,                  <span class="c">// 仅展示，无红色</span>
+    <span class="k">"idle_days"</span>:null,                    <span class="c">// needs_recovery 才有值</span>
+    <span class="k">"progress"</span>:0.48,
+    <span class="k">"timestamps"</span>:{ <span class="k">"paused_at"</span>:null,
+                  <span class="k">"completed_at"</span>:null,
+                  <span class="k">"abandoned_at"</span>:null }
+  },
+  <span class="k">"milestones"</span>:[{ <span class="k">"id"</span>:<span class="s">"uuid"</span>,
+    <span class="k">"title"</span>:<span class="s">"建立每天开口的习惯"</span>,
+    <span class="k">"status"</span>:<span class="s">"active"</span>,
+    <span class="k">"start_date"</span>:<span class="s">"…"</span>, <span class="k">"target_date"</span>:<span class="s">"…"</span>,
+    <span class="k">"task_total"</span>:4, <span class="k">"task_done"</span>:2 }],
+  <span class="k">"tasks"</span>:[{ <span class="k">"id"</span>:<span class="s">"uuid"</span>, <span class="k">"milestone_id"</span>:<span class="s">"uuid"</span>,
+    <span class="k">"title"</span>:<span class="s">"完成一段 10 分钟听力"</span>,
+    <span class="k">"status"</span>:<span class="s">"todo"</span>,
+    <span class="k">"display_status"</span>:<span class="s">"overdue"</span>,     <span class="c">// 服务端计算</span>
+    <span class="k">"estimated_minutes"</span>:10,
+    <span class="k">"start_at"</span>:null, <span class="k">"due_at"</span>:<span class="s">"2026-11-20T12:00:00Z"</span>,
+    <span class="k">"overdue_days"</span>:6,
+    <span class="k">"allowed_actions"</span>:[<span class="s">"start"</span>,<span class="s">"complete"</span>,
+                         <span class="s">"pause"</span>,<span class="s">"reschedule"</span>,
+                         <span class="s">"abandon"</span>,<span class="s">"edit"</span>] }],
+  <span class="k">"recent_events"</span>:[{ <span class="k">"event_id"</span>:<span class="s">"uuid"</span>,
+    <span class="k">"event_type"</span>:<span class="s">"action_completed"</span>,
+    <span class="k">"title"</span>:<span class="s">"…"</span>, <span class="k">"occurred_at"</span>:<span class="s">"…"</span>,
+    <span class="k">"source"</span>:<span class="s">"user"</span>, <span class="k">"status"</span>:<span class="s">"confirmed"</span>,
+    <span class="k">"duration_minutes"</span>:15 }],
+  <span class="k">"activity_summary"</span>:{ <span class="k">"last_30d_count"</span>:6,
+    <span class="k">"caption"</span>:<span class="s">"分布不均，但没有完全中断"</span> },
+  <span class="k">"memories"</span>:[{ <span class="k">"id"</span>:<span class="s">"uuid"</span>,
+    <span class="k">"memory_type"</span>:<span class="s">"behavioral"</span>,
+    <span class="k">"content"</span>:<span class="s">"你更容易在晚上坚持"</span>,
+    <span class="k">"confidence"</span>:0.81, <span class="k">"valid_until"</span>:<span class="s">"2026-12-05"</span>,
+    <span class="k">"evidence"</span>:{ <span class="k">"event_ids"</span>:[<span class="s">"uuid"</span>],
+                 <span class="k">"computation"</span>:<span class="s">"21:00-23:30 占比 78%"</span> } }],
+  <span class="k">"next_step"</span>:{                        <span class="c">// 按 status 分支，只有一组</span>
+    <span class="k">"kind"</span>:<span class="s">"minimal_action"</span>,
+    <span class="k">"text"</span>:<span class="s">"…"</span>,
+    <span class="k">"task_id"</span>:<span class="s">"uuid"</span>,
+    <span class="k">"plan_change"</span>:{ <span class="k">"from"</span>:<span class="s">"每周3次×30分钟"</span>,
+                    <span class="k">"to"</span>:<span class="s">"每周2次×15分钟"</span> } }
+}</pre>
+          <h4>页面状态矩阵</h4>
+          <table>
+            <tr><th>目标态</th><th>渲染分支</th><th>隐藏内容</th><th>底部固定区</th></tr>
+            <tr><td>planning</td><td>B1–B5 + B8</td><td>B6 可空、B7 无推断则不渲染</td><td>聊聊怎么开始</td></tr>
+            <tr><td>active</td><td>全量（goal-a）</td><td>—</td><td>记录进展 / 和 AI 聊聊</td></tr>
+            <tr><td>paused</td><td>B1–B7 + B10 改为「什么时候想继续都可以」</td><td><b>不出现任何中断提示</b>，无 B9</td><td>重新开始 / 和 AI 聊聊</td></tr>
+            <tr><td>needs_recovery</td><td>B1 + B9 + B10 + B4 + B6</td><td>B3/B7 折叠到「更多信息」，避免先讲道理</td><td>记录进展 / 和 AI 聊聊</td></tr>
+            <tr><td>completed</td><td>B1 + B2 + B6 + 成果汇总</td><td>阶段与任务只读，无操作按钮</td><td>回顾这段过程</td></tr>
+            <tr><td>abandoned</td><td>B1 + B11 + B6 + B12（goal-c）</td><td>B7 推断不再展示（已无决策对象）</td><td>重新开始 / 和 AI 聊聊</td></tr>
+          </table>
+          <div class="rule"><b>paused 与 needs_recovery 的区别是本页最容易写错的地方。</b>前者是用户说的（主动暂停，永不催），后者是系统标记 + 用户确认的（缺少记录，需要问一句）。paused 目标绝不能出现在首页 A3 置顶，也不能触发 B9 卡片。</div>
+          <h4>实现要点</h4>
+          <ul class="tight">
+            <li>B4 时间线用 <code>Canvas</code> 或 <code>Path</code> 画连接线，不要一行一个分隔符拼；阶段行高随 <code>mile_m</code> 文本变化。</li>
+            <li>B5 用 <code>LazyVStack</code> 但整页仍是 <code>List</code>，任务行 swipe action 只放「完成」与「改期」两个，其余进 C1，防止侧滑误触放弃。</li>
+            <li>状态变更后不重拉整页：响应里回传 <code>goal</code> + 单条 task，做局部更新；<code>life_events</code> 增量插到 B6 顶部。</li>
+            <li><code>version</code> 乐观锁：<code>update_goal</code> 请求带 <code>version</code>，409 时提示「这个目标刚在别处改过」并重新拉取，不静默覆盖。</li>
+          </ul>
+          <h4>红线自查</h4>
+          <ul class="tight">
+            <li>全页无红色逾期、无完成率百分比大数字、无连续天数火焰、无「坚持了 N 天」式成就语。</li>
+            <li>任何状态变更入口都要能看到目标 DB 值（本页所有卡片都写了 <code>→ status</code>），开发时对照《数据库详细设计》4.5 逐条验收。</li>
+            <li>「放弃」「删除」措辞分列，且放弃后数据保留可重新开始。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">浮层索引<span>C1 – C9</span></div>
+        <div class="spec-b">
+          <table class="mx">
+            <tr><th>ID / 组件</th><th>触发入口</th><th>形态</th><th>关闭方式</th><th>是否写库</th></tr>
+            <tr data-spec="C1"><td><code>C1</code><br>TaskActionMenu</td><td>任务行右侧 ⋯、侧滑「更多」</td><td>底部 sheet</td><td>下滑 / 点遮罩</td><td class="y">是 · 按项而定</td></tr>
+            <tr data-spec="C2"><td><code>C2</code><br>RecoveryConfirm</td><td>B10「就按这个重新开始」</td><td>居中 alert</td><td>再想想 / 重新开始</td><td class="y">是 · needs_recovery→active</td></tr>
+            <tr data-spec="C3"><td><code>C3</code><br>TaskCreate</td><td>阶段区「+ 新建任务」</td><td>居中占位</td><td>取消 / 保存</td><td class="y">是 · INSERT tasks(status=todo)</td></tr>
+            <tr data-spec="C4"><td><code>C4</code><br>MemoryBasis</td><td>B7「查看依据 ›」</td><td>底部 sheet</td><td>关闭</td><td class="n">否 · 只读引用</td></tr>
+            <tr data-spec="C5"><td><code>C5</code><br>GoalMoreSheet</td><td>导航栏 ⋯</td><td>底部 sheet</td><td>取消</td><td class="y">是 · 逐项二次确认</td></tr>
+            <tr data-spec="C6"><td><code>C6</code><br>GoalEditForm</td><td>B3「编辑 ›」</td><td>居中占位</td><td>取消 / 保存</td><td class="y">是 · version 乐观锁</td></tr>
+            <tr data-spec="C7"><td><code>C7</code><br>MilestoneEdit</td><td>B4「调整 ›」</td><td>居中占位</td><td>取消 / 保存</td><td class="y">是 · 改名需提示引用影响</td></tr>
+            <tr data-spec="C8"><td><code>C8</code><br>RecordSheet</td><td>DockBar「记录进展」</td><td>复用首页 A5</td><td>保存并关闭</td><td class="y">是 · life_events</td></tr>
+            <tr data-spec="C9"><td><code>C9</code><br>AbandonTaskAlert</td><td>C1 内「放弃任务」</td><td>居中 alert</td><td>再想想 / 放弃</td><td class="y">是 · → abandoned</td></tr>
+          </table>
+          <div class="rule">只有 <b>C4 一个不写库</b>。这是有意的：详情页绝大多数入口都要经过用户明确动作。所有 sheet 都用同一套 <code>.sheet</code> + <code>presentationDetents([.medium,.large])</code>，alert 用 <code>confirmationDialog</code>，不要自造转场。</div>
+          <div class="warn">C2 是唯一带<b>强制分支</b>的浮层：恢复的任务如果 <code>due_at</code> 已过，必须先选「顺延到新日期」或「保留原日期并接受进入逾期」，二者必选其一，禁用「直接恢复」按钮。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="split" id="chat">
+  <div class="split-head">
+    <span class="split-idx">03 / AI CHAT</span>
+    <h2 class="split-title">AI 对话</h2>
+    <span class="split-sub">ChatView.swift · 唯一不需要学习系统概念的入口</span>
+  </div>
+  <p class="split-goal">对话页的验收标准只有一条：用户说人话，系统写结构化的数据，<b>并且用户在写入之前看得见自己将要被写入什么</b>。四类高频意图各占一个标签页 —— 创建目标、记录行动、调整计划、中断恢复。页面本身没有「任务」「记忆」「事件」这些词。</p>
+
+  <div class="grid">
+    <div class="phone-col">
+      <div class="state-tabs">
+        <button class="on" data-target="chat-a">创建目标</button>
+        <button data-target="chat-b">记录行动</button>
+        <button data-target="chat-c">调整计划</button>
+        <button data-target="chat-d">恢复中断</button>
+        <button data-target="chat-e">上下文追溯</button>
+      </div>
+      <div class="phone"><div class="frame">
+        <div class="statusbar"><span>9:41</span><span class="sb-r">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="var(--ink)"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".6" y=".6" width="21" height="10.8" rx="3" stroke="var(--ink)" stroke-opacity=".4"/><rect x="2.4" y="2.4" width="14" height="7.2" rx="1.6" fill="var(--ink)"/></svg>
+        </span></div>
+        <div class="navbar" data-anno="D1">
+          <button style="font-size:13px">‹ 会话</button>
+          <span class="nb-title">LifeMate <span style="font-size:10px;color:var(--ink3);font-family:var(--mono)">在线</span></span>
+          <div class="nb-r"><button style="font-size:17px" data-open="E4">◷</button></div>
+        </div>
+
+        <div class="scr rise" style="padding-bottom:150px">
+          <!-- ===== chat-a 创建目标 ===== -->
+          <div class="sview on" id="chat-a">
+            <div class="msg u" data-anno="D2"><div class="bub">我想在半年内做一个能长期了解用户的 AI 个人助理，但完全不知道怎么开始。<time>21:04</time></div></div>
+            <div class="msg a" data-anno="D3"><div class="bub">这跟你 10 月说过的「想做出自己的产品」是同一件事，那时候你停在功能清单上。<br><br>先不问功能。我想确认一件更基础的事：<b>这个产品第一个要服务的人，是谁？</b><time>21:04</time></div></div>
+            <div class="msg u"><div class="bub">先给我自己用。如果连我自己都不会每天打开，那别人更不会。<time>21:05</time></div></div>
+            <div class="msg a" data-anno="D8"><div class="bub" style="max-width:88%">那就把它当作「一个为自己做的长期工具」来规划，验收标准会简单很多。<br><br>我把这两个月的碎片拼成了一个草案，<b>不确定项都标出来了</b>：
+              <div class="chips" style="margin-top:10px;padding-bottom:2px">
+                <button class="chip" data-open="E1">时间范围不太对</button>
+                <button class="chip" data-open="E1">可用时间不对</button>
+                <button class="chip" data-open="E1">目标描述改一下</button>
+              </div>
+            </div></div>
+            <div class="msg a" data-anno="D4"><div class="msgcard">
+              <div class="mc-k">目标草案 · 尚未写入</div>
+              <div class="mc-row"><i>名称</i><b>做出一款 AI 个人助理</b></div>
+              <div class="mc-row"><i>领域</i><b>创作 / 个人成长</b></div>
+              <div class="mc-row"><i>动机</i><b>「连我自己都不会每天打开，别人更不会」</b></div>
+              <div class="mc-row"><i>期望结果</i><b>自己每天真实使用 ≥ 30 天</b></div>
+              <div class="mc-row"><i>时间范围</i><b>半年 <span class="mini">推断</span></b></div>
+              <div class="mc-row"><i>可投入时间</i><b>每周 3 个晚上 <span class="mini">推断</span></b></div>
+              <div class="mc-row"><i>阶段</i><b>3 个，先只做第一个</b></div>
+              <div class="mc-src">依据：你的原话 4 条 · <span class="mono">memories: goal_context ×1, behavioral ×1</span> · 历史会话 11/12</div>
+              <div class="mc-btns">
+                <button class="btn primary sm" data-open="E2">确认创建</button>
+                <button class="btn sm" data-open="E1">修改草案</button>
+                <button class="btn ghost sm">先不创建</button>
+              </div>
+            </div></div>
+            <div class="msg a" data-anno="D5"><div class="bub" style="background:var(--sage-soft);border-color:transparent;font-size:13.5px">阶段一只放了「想清楚给谁用、每天必须留下什么」。等你确认创建，我再补第二、第三阶段 <b>供你挑选</b>，不会一次生成 12 个任务。</div></div>
+          </div>
+
+          <!-- ===== chat-b 记录行动 ===== -->
+          <div class="sview" id="chat-b">
+            <div class="msg u"><div class="bub">今天把 HSTU 第三课看完了，总算搞懂 Self-Attention 为什么能替代原来的召回结构。<time>22:41</time></div></div>
+            <div class="msg a" data-anno="D6"><div class="bub">这一课你卡了两次，第三次才讲开。<br>我先记下这件事 —— 但我不确定它属于哪个目标，帮我确认一下：</div></div>
+            <div class="msg a" data-anno="D7"><div class="msgcard">
+              <div class="mc-k">行动记录 · 待确认</div>
+              <div class="mc-row"><i>做了什么</i><b>完成 HSTU 第三课学习</b></div>
+              <div class="mc-row"><i>事件类型</i><b>action_completed</b></div>
+              <div class="mc-row"><i>关联目标</i><b>学习推荐系统 <span class="mini">AI 推断</span></b></div>
+              <div class="mc-row"><i>关联任务</i><b>「读完 HSTU 第三课」→ 完成</b></div>
+              <div class="mc-row"><i>投入时长</i><b>不填 <span class="mini">你没说</span></b></div>
+              <div class="mc-row"><i>写入状态</i><b><span class="mono">status=pending</span></b></div>
+              <div class="mc-src">写入后才会进入成长时间线、中断检测与 Memory 蒸馏；pending 期间<b style="color:var(--ink)">三处都不参与计算</b>。</div>
+              <div class="chips" style="margin-top:10px;padding-bottom:2px">
+                <button class="chip on">学习推荐系统</button><button class="chip">AI 个人助理</button><button class="chip">不关联</button>
+              </div>
+              <div class="mc-btns">
+                <button class="btn primary sm" data-open="E2">就是这条，记录</button>
+                <button class="btn sm">补充说明</button>
+                <button class="btn ghost sm">这次不算</button>
+              </div>
+            </div></div>
+            <div class="msg a" data-anno="D14"><div class="bub" style="background:var(--blue-soft);border-color:transparent;font-size:13.5px">如果这条不是你说的，点「这次不算」，它会记成 <span class="mono">rejected</span> 但保留下来 —— 我用它来评估自己抽取得准不准，不会进你的时间线。</div></div>
+            <div class="msg u"><div class="bub">记录吧。时长是 1 小时 20 分。<time>22:43</time></div></div>
+            <div class="msg a" data-anno="D11"><div class="bub" style="font-size:13.5px">已记录，顺便把那个任务标记完成了。<div class="mc-src" style="margin-top:8px">写入 <span class="mono">life_events(action_completed, source=ai, status=confirmed)</span> · <span class="mono">tasks.status → completed</span> · <span class="mono">completed_at = 22:43</span><br><a data-open="E3" style="color:var(--sage)">查看这次调用了哪些工具 ›</a></div></div></div>
+          </div>
+          <!-- ===== chat-c 调整计划 ===== -->
+          <div class="sview" id="chat-c">
+            <div class="msg a" data-anno="D15"><div class="bub" style="font-size:12.5px;background:rgba(51,49,44,.04);border-color:transparent;color:var(--ink2)">正在聊：<b style="color:var(--ink)">学习英语口语</b> · 阶段 2/4 <a data-open="E6" style="color:var(--sage)">换一个 ›</a></div></div>
+            <div class="msg u"><div class="bub">最近工作太忙了，已经两周没怎么学英语，晚上十点才到家。<time>23:12</time></div></div>
+            <div class="msg a" data-anno="D3"><div class="bub">这不是你第一次在 11 月放慢 —— 去年 12 月也是这样，后来你自己找回来了。<br><br>所以我不打算说「坚持一下」。<b>先只回答一个问题：现在还有没有你想保留的那一点点？</b><div class="chips" style="margin-top:10px;padding-bottom:2px"><button class="chip">通勤路上有 10 分钟</button><button class="chip">周末有半小时</button><button class="chip">暂时完全不想做</button><button class="chip">想彻底不做了</button></div></div></div>
+            <div class="msg u"><div class="bub">通勤可以听，但 30 分钟肯定做不到。<time>23:14</time></div></div>
+            <div class="msg a" data-anno="D10"><div class="msgcard">
+              <div class="mc-k">计划调整 · 待你确认</div>
+              <div class="mc-row"><i>原计划</i><b>每天 30 分钟 · 每周 7 次</b></div>
+              <div class="mc-row"><i>建议改为</i><b>通勤听力 10 分钟 · 每周 4 次</b></div>
+              <div class="mc-row"><i>阶段 2 结束日</i><b>12/20 → 01/15 <span class="mini">顺延</span></b></div>
+              <div class="mc-row"><i>暂停的任务</i><b>「报外教体验课」保持 paused</b></div>
+              <div class="mc-row"><i>已逾期的任务</i><b>「10 分钟听力」→ 顺延到新日期</b></div>
+              <div class="mc-row"><i>目标状态</i><b><span class="mono">active</span>（不变）</b></div>
+              <div class="mc-src">为什么不是 <span class="mono">needs_recovery</span>：你还在说话，还在给条件。<b>需要重新评估的是计划，不是目标</b>。</div>
+              <div class="mc-btns"><button class="btn primary sm" data-open="E2">按这个改</button><button class="btn sm" data-open="E1">再轻一点</button><button class="btn ghost sm">先不改</button></div>
+            </div></div>
+            <div class="msg a" data-anno="D5"><div class="bub" style="background:var(--sage-soft);border-color:transparent;font-size:13.5px">「先不改」也完全可以。我会保留原计划，只把这条对话记成 <span class="mono">motivation_change</span> 的候选，两周后再问你一次。</div></div>
+          </div>
+
+          <!-- ===== chat-d 恢复中断 ===== -->
+          <div class="sview" id="chat-d">
+            <div class="msg a" data-anno="D16"><div class="bub" style="font-size:12.5px;color:var(--ink3);background:none;border:0;padding:0 0 4px 2px"><span class="mono" style="font-size:10.5px">11-26 09:30 · 主动提醒（第 1 / 本周 2 次上限）</span></div></div>
+            <div class="msg a" data-anno="D13"><div class="msgcard">
+              <div class="mc-k">「坚持运动」缺少记录</div>
+              <div class="mc-row"><i>最后一次</i><b>11/14 散步 25 分钟</b></div>
+              <div class="mc-row"><i>间隔</i><b>12 天</b></div>
+              <div class="mc-row"><i>历史最长间隔</i><b>18 天，之后你自己回来了</b></div>
+              <div class="mc-row"><i>当前状态</i><b><span class="mono">needs_recovery</span>（等你确认）</b></div>
+              <div class="mc-src">依据 <span class="mono">life_events(confirmed) ×22</span> · 判定只看「有没有记录」，<b>不推断你有没有在动</b>。</div>
+            </div></div>
+            <div class="msg u"><div class="bub">最近加班到十点，回家只想躺着。也不是不想动，就是提不起劲。<time>09:52</time></div></div>
+            <div class="msg a" data-anno="D3"><div class="bub">「提不起劲」和「没时间」是两个不同的问题，你两个都占了。<br><br>那就先不恢复慢跑。今天只做一件 <b>10 分钟以内</b>的事：晚饭后出门走一圈，不带手机。<div class="chips" style="margin-top:10px;padding-bottom:2px"><button class="chip">可以，就走路</button><button class="chip">10 分钟也太长</button><button class="chip">这周先不算</button><button class="chip">我想直接暂停</button></div></div></div>
+            <div class="msg a" data-anno="D10"><div class="msgcard">
+              <div class="mc-k">恢复方案 · 待你确认</div>
+              <div class="mc-row"><i>今天</i><b>散步 10 分钟（唯一一步）</b></div>
+              <div class="mc-row"><i>原计划</i><b>每周 3 次 × 30 分慢跑</b></div>
+              <div class="mc-row"><i>新计划</i><b>每周 2 次 × 15 分</b></div>
+              <div class="mc-row"><i>阶段</i><b>保留阶段 1，不重开</b></div>
+              <div class="mc-row"><i>状态写入</i><b><span class="mono">needs_recovery → active</span></b></div>
+              <div class="mc-row"><i>原因记录</i><b><span class="mono">life_events(life_change)</span> 工作 + 精力</b></div>
+              <div class="mc-btns"><button class="btn primary sm" data-open="E2">就这么开始</button><button class="btn sm">只记录，不改计划</button><button class="btn ghost sm" data-open="E5">这不是我说的</button></div>
+              <div class="mc-src" style="background:var(--amber-soft);color:#7A5A22">「这不是我说的」= 撤回本次主动提醒，并记一次 <span class="mono">proactive_events.feedback=rejected</span>，用于收紧你的触达频率。</div>
+            </div></div>
+            <div class="msg a" data-anno="D17"><div class="bub" style="font-size:13px;background:var(--blue-soft);border-color:transparent">（若此时网络中断）这句话还没送达服务器，我把它留在这里。<b>重试不会重复写入</b> —— 这条消息带 <span class="mono">idempotency_key</span>。</div></div>
+          </div>
+
+          <!-- ===== chat-e 上下文追溯 ===== -->
+          <div class="sview" id="chat-e">
+            <div class="msg a" data-anno="D12"><div class="msgcard" style="max-width:100%">
+              <div class="mc-k">这次回复用了什么 · Context Builder 5 层</div>
+              <div class="mc-row"><i>① 系统指令</i><b>陪伴风格 / 红线 / 触达等级</b></div>
+              <div class="mc-row"><i>② 用户画像</i><b>occupation · 可用时间偏好</b></div>
+              <div class="mc-row"><i>③ 业务数据（最高优先）</i><b>goal + 3 milestones + 6 tasks</b></div>
+              <div class="mc-row"><i>④ 相关记忆</i><b>behavioral ×2 · current_state ×1</b></div>
+              <div class="mc-row"><i>⑤ 近期对话</i><b>本会话 8 条 + 上次结论 1 条</b></div>
+              <div class="mc-src">冲突时：<b>业务数据 &gt; Memory &gt; 推断</b。记忆与记录矛盾时以记录为准，并把该条记忆降权。</div>
+            </div></div>
+            <div class="msg a" data-anno="D11"><div class="msgcard" style="max-width:100%">
+              <div class="mc-k">工具调用轨迹 · 5 步</div>
+              <div class="mc-row"><i>① 意图识别</i><b>record_action · conf 0.92</b></div>
+              <div class="mc-row"><i>② 检索</i><b><span class="mono">list_goals</span> <span class="mono">get_goal_activity_history</span></b></div>
+              <div class="mc-row"><i>③ 消歧</i><b>2 个候选目标 → 生成 D7 卡片问你</b></div>
+              <div class="mc-row"><i>④ 建议</i><b><span class="mono">update_task</span> 参数草案（只读预览）</b></div>
+              <div class="mc-row"><i>⑤ 写入</i><b>确认后 <span class="mono">record_activity</span> + <span class="mono">update_task</span></b></div>
+              <div class="mc-src" style="background:var(--sage-soft);color:#3E5A4A">①–④ <b>全部只读</b>。整轮对话里只有 ⑤ 产生写操作，且由你点了「就是这条，记录」。</div>
+            </div></div>
+            <div class="msg u"><div class="bub">为什么你说我「卡了两次」？<time>22:46</time></div></div>
+            <div class="msg a" data-anno="D11"><div class="bub" style="font-size:13.5px">因为 11/03 和 11/09 你各记了一条「第三课没看完」。<div class="mc-src"><span class="mono">retrieve_memories(query="HSTU 第三课")</span> → 2 hits<br><span class="mono">life_events</span> id <span class="mono">…4f2 / …8a1</span> · 均来自你主动记录<a data-open="E3" style="color:var(--sage)"> 原始记录 ›</a></div></div></div>
+            <div class="msg a" data-anno="D14"><div class="bub" style="font-size:13px">如果我讲错了，直接说「不是这样」，或者去 <b>设置 › AI 记忆</b> 改。被否认的推断会标 <span class="mono">invalidated</span> 并从下次上下文移除，我不会再用它说话。</div></div>
+            <div class="msg a" data-anno="D18"><div class="bub" style="padding:0"><span class="typing" style="padding:12px 14px"><i></i><i></i><i></i></span></div></div>
+          </div>
+        </div>
+
+        <div class="compbar" data-anno="D9">
+          <div class="chips">
+            <button class="chip">◐ 记录一件事</button>
+            <button class="chip">＋ 新目标</button>
+            <button class="chip">↺ 重新开始一个目标</button>
+            <button class="chip">◇ 复盘这周</button>
+          </div>
+          <div class="row">
+            <button class="sendb" style="background:var(--line2)" title="语音输入：后续版本">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </button>
+            <div class="ta" contenteditable="true" data-ph="想到什么就说，不用先选分类…"></div>
+            <button class="sendb"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M12 3 21 20l-9-4.5L3 20z"/></svg></button>
+          </div>
+          <p class="mini" style="margin-top:7px">输入为空时发送置灰 · 流式期间显示「正在输入」且可打断</p>
+        </div>
+
+        <div class="tabbar">
+          <div class="tab"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H4.5a1 1 0 0 1-1-1z"/></svg>首页</div>
+          <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4"/></svg>目标</div>
+          <div class="tab on"><svg viewBox="0 0 24 24"><path d="M20.5 12.5c0 4-3.8 7-8.5 7-1 0-2-.1-2.9-.4L4 21l1.2-3.6A7.3 7.3 0 0 1 3.5 12.5c0-3.9 3.8-7 8.5-7s8.5 3.1 8.5 7z"/></svg>对话</div>
+          <div class="tab"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg>成长</div>
+        </div>
+        <div class="hind" style="bottom:6px"></div>
+
+        <!-- E1 修改草案 -->
+        <div class="ovl" id="E1">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title">修改草案</p>
+            <p class="quiet" style="text-align:center;margin-bottom:16px">改哪个都行，改完直接确认。AI 原话与你的修改都会留下痕迹。</p>
+            <div class="fgroup"><p class="lbl">目标名称</p><div class="ta" contenteditable="true" style="min-height:38px">做出一款 AI 个人助理</div></div>
+            <div class="fgroup"><p class="lbl">时间范围 <span class="mini">AI 推断 · 可推翻</span></p>
+              <div class="chips"><button class="chip">3 个月</button><button class="chip on">6 个月</button><button class="chip">不设截止日期</button></div></div>
+            <div class="fgroup"><p class="lbl">每周可投入</p>
+              <div class="chips"><button class="chip">1 个晚上</button><button class="chip on">3 个晚上</button><button class="chip">每天 30 分钟</button><button class="chip">还不确定</button></div></div>
+            <div class="fgroup"><p class="lbl">动机（你说了什么，就存什么）</p>
+              <div class="ta" contenteditable="true" style="min-height:60px">连我自己都不会每天打开，别人更不会。</div></div>
+            <div class="rule">「还不确定」= 该字段存 <code>NULL</code>。空字段不显示，也不参与后续推断的置信度计算。</div>
+            <div class="btnrow" style="margin-top:14px"><button class="btn" data-close>取消</button><button class="btn primary" data-open="E2">保存并确认</button></div>
+          </div>
+        </div>
+
+        <!-- E2 写入前确认 -->
+        <div class="ovl center" id="E2">
+          <div class="alert"><div class="alert-b">
+            <p class="alert-t">确认写入？</p>
+            <p class="alert-m">将创建 1 个目标、1 个阶段、1 个任务，并写入 1 条 <span class="mono">goal</span> 与 1 条 <span class="mono">life_events(goal_created)</span>。阶段 2/3 不会一并生成。</p>
+          </div><div class="alert-r"><button data-close>再想想</button><button data-close>确认</button></div></div>
+        </div>
+        <!-- E3 完整工具轨迹 -->
+        <div class="ovl" id="E3">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title">这一轮做了什么</p>
+            <p class="quiet" style="text-align:center;margin-bottom:14px">读 6 次 · 写 2 次 · 写全部发生在你确认之后</p>
+            <div class="card" style="padding:4px 16px">
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14px">get_current_life_state <span class="st next">只读</span></div><div class="gsub">current_state · 工作强度 高 · 有效期至 12/05</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14px">list_goals <span class="st next">只读</span></div><div class="gsub">返回 4 个活跃目标</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14px">retrieve_memories <span class="st next">只读</span></div><div class="gsub">query=HSTU 第三课 · top_k=5 · 命中 2</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14px">get_goal_activity_history <span class="st next">只读</span></div><div class="gsub">近 30 天 6 条 · 最近 11/22</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14px">record_activity <span class="st now">写入 · 已确认</span></div><div class="gsub">life_events(action_completed, confirmed) · 1 行</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14px">update_task <span class="st now">写入 · 已确认</span></div><div class="gsub">status → completed · completed_at=22:43 · 禁写 overdue</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14px">save_memory <span class="st pend">候选</span></div><div class="gsub">写入为 <span class="mono">pending</span>，需在设置里确认</div></div></div>
+            </div>
+            <div class="rule" style="margin-bottom:0">这份轨迹默认折叠，放在消息底部的「查看这次调用了哪些工具」里。<b>不做日志面板式的开发者 UI</b>，只回答「你凭什么这么说」。</div>
+            <button class="btn full ghost" style="margin-top:10px" data-close>关闭</button>
+          </div>
+        </div>
+
+        <!-- E4 历史会话 -->
+        <div class="ovl" id="E4">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title">历史对话</p>
+            <p class="quiet" style="margin:6px 0 14px;text-align:center">按目标归档，不按时间堆</p>
+            <div class="searchbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m17 17 4 4"/></svg><input placeholder="搜索说过的事"></div>
+            <div class="card" style="margin-top:14px;padding:4px 16px">
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">学习英语口语</div><div class="gsub"><span>昨天 23:12</span><span class="sep">·</span><span>14 轮</span><span class="sep">·</span><span>产生了 1 次计划调整</span></div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">坚持运动</div><div class="gsub"><span>11/26 09:52</span><span class="sep">·</span><span>6 轮</span><span class="sep">·</span><span>待恢复讨论中</span></div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">随便聊聊</div><div class="gsub"><span>11/24</span><span class="sep">·</span><span>9 轮</span><span class="sep">·</span><span>未产生记忆</span></div></div></div>
+            </div>
+            <div class="rule">会话按 <code>current_focus</code> 归组而非平铺时间线 —— 用户回忆的是「那次谈运动的对话」。无焦点的闲聊单独成组，并在标题上明说未产生记忆。</div>
+            <button class="btn full ghost" style="margin-top:10px" data-close>关闭</button>
+          </div>
+        </div>
+
+        <!-- E5 记忆纠正 -->
+        <div class="ovl center" id="E5">
+          <div class="alert"><div class="alert-b">
+            <p class="alert-t">哪部分不对？</p>
+            <p class="alert-m">① 结论不对 ② 依据的记录不对 ③ 只是现在不对<br>选① → 记忆 <span class="mono">invalidated</span>；选② → 反馈到 <span class="mono">memory_feedback</span> 并重算；选③ → 设 <span class="mono">valid_until = 今天</span>。</p>
+          </div><div class="alert-r"><button data-close>取消</button><button data-close>提交</button></div></div>
+        </div>
+
+        <!-- E6 焦点切换 -->
+        <div class="ovl" id="E6">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <p class="sheet-title">这次想聊哪个？</p>
+            <div class="card" style="margin-top:14px;padding:4px 16px">
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">学习英语口语 <span class="st now">当前</span></div><div class="gsub">阶段 2/4 · 12 天未记录</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">坚持运动</div><div class="gsub">needs_recovery · 11/26 谈过</div></div></div>
+              <div class="grow"><div class="gmain"><div class="gname" style="font-size:14.5px">不聊具体的事</div><div class="gsub">只带画像与当前状态，不带目标数据</div></div></div>
+            </div>
+            <div class="rule">切换焦点 = 重建上下文（第 ③ 层与第 ④ 层重取），但保留本会话已有消息，不清空历史。</div>
+            <button class="btn full ghost" style="margin-top:10px" data-close>取消</button>
+          </div>
+        </div>
+      </div></div>
+      <p class="mini" style="margin-top:12px">五个标签页对应四类意图 + 一条追溯链 · 点 E3 看工具调用</p>
+    </div>
+
+    <div class="spec-col">
+      <div class="spec">
+        <div class="spec-h">视图树<span>ChatView.swift</span></div>
+        <div class="spec-b"><div class="tree">ChatView (focusGoalID: UUID?)
+├─ <b>ChatNavBar</b>                   D1
+│   ├─ title = "LifeMate"（不显示目标名）
+│   └─ history → <b>SessionHistorySheet</b>  E4
+├─ <b>FocusBanner</b>                  D15 (可选)
+│   └─ switch → <b>FocusPickerSheet</b>     E6
+├─ ScrollViewReader + LazyVStack
+│   └─ ForEach(messages) → <b>MessageRow</b>
+│        ├─ <b>UserBubble</b>              D2
+│        ├─ <b>AssistantBubble</b>         D3
+│        ├─ <b>ProvenanceLine</b>          D11
+│        ├─ <b>InlineChips</b>            D8 / D16
+│        ├─ <b>GoalDraftCard</b>          D4
+│        ├─ <b>ActionDraftCard</b>        D7
+│        ├─ <b>PlanAdjustCard</b>         D10
+│        ├─ <b>RecoveryCard</b>           D13
+│        ├─ <b>CorrectionNote</b>         D14
+│        ├─ <b>ContextLayersCard</b>      D12
+│        └─ <b>TypingIndicator</b>        D18
+├─ <b>DraftActionRow</b>               D5（卡片内按钮，非浮动）
+├─ <b>CompBar</b>                      D9
+│   ├─ IntentChips (4)
+│   ├─ VoiceButton (disabled, 后续版本)
+│   ├─ TextEditor
+│   └─ SendButton
+└─ Overlays: E1 DraftEditor / E2 WriteConfirm / E3 ToolTrace
+             E4 History / E5 MemoryFix / E6 Focus</div>
+          <div class="rule"><b>卡片是消息的一种，不是弹层。</b><code>enum MessagePart { case text(String), chips([String]), draft(GoalDraft), action(ActionDraft), planAdjust(PlanDiff), recovery(RecoveryPlan), provenance(Trace), layers(ContextLayers) }</code>。一条 AI 消息由多个 part 顺序渲染，因此卡片与文本天然在同一条消息内，不出现「气泡 + 弹窗」两层操作。</div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">组件规范<span>D1 – D9</span></div>
+        <div class="spec-b">
+          <h4>D1 顶部</h4>
+          <ul class="tight">
+            <li>标题固定为 LifeMate。<b>不在标题栏显示当前目标名</b>：那样会让人以为这个会话只能聊一个目标，与 PRD「对话优先」相反。目标焦点放在 D15 的可选横幅里。</li>
+            <li>右上只有历史入口，不放「新建会话」按钮 —— MVP 阶段一个持续会话更符合「陪伴」，分会话由服务端按主题归档（E4）。</li>
+          </ul>
+          <h4>D2 / D3 气泡</h4>
+          <ul class="tight">
+            <li>AI 气泡最多 3 段、<b>每段不超过 2 行</b>；超过就拆成「文本 + 卡片」。写不进 3 段的结论，说明模型在说教。</li>
+            <li>禁用句式清单在客户端也生效：不说「加油」「坚持住」「你已经 N 天没…」，不做 emoji 堆叠。这类校验放在服务端输出后处理，客户端只兜底隐藏。</li>
+            <li>用户时间戳只在最后一条气泡显示，其余省略，避免聊天软件既视感。</li>
+          </ul>
+          <h4>D4 GoalDraftCard</h4>
+          <ul class="tight">
+            <li>每个字段右侧标注来源：<b>原话</b> / <b>推断</b>。推断字段必须可点改，且默认不填死；这是 PRD 4.1.3「支持用户纠正 AI 提取的信息」的界面兑现。</li>
+            <li>卡片标题固定写「尚未写入」。<b>确认前不得创建任何 goal 行</b>，服务端也不能先插一条再改状态。</li>
+            <li>阶段只放第一个。「先只做第一个」是刻意的：一次生成 6 个阶段是这类产品最常见的劝退点。</li>
+            <li>「暂不创建」不写入任何数据，只留对话；<b>不做</b>「已保存草稿到目标页」。</li>
+          </ul>
+          <h4>D5 卡片按钮三件套</h4>
+          <ul class="tight">
+            <li>固定顺序：<b>主操作（写入）· 调整 · 拒绝</b>。拒绝项永远是 ghost 样式、不置红，让用户敢点。</li>
+            <li>按钮点击后卡片进入 <code>resolved</code> 态：按钮消失，顶部 key 改为「已由你确认 · 22:43」，并保留字段内容，便于回看当时确认了什么。</li>
+            <li>历史消息里的未确认卡片（超过 24h 未处理）自动降级为「这次没确认，已跳过」，不重复追问。</li>
+          </ul>
+          <h4>D6 归属确认消息</h4>
+          <ul class="tight">
+            <li>当 AI 无法确定一条记录属于哪个目标时，<b>不发问卷、不猜</b>，而是在消息流里给出候选 chips（最多 3 个 + 「不属于任何目标」）。选完才生成 ActionDraftCard。</li>
+            <li>「不属于任何目标」是合法出口，写 <code>life_events(goal_id=NULL, source=user, status=confirmed)</code>，进成长时间线、不进中断检测。</li>
+            <li>D6 与 D7 是两条消息，不要合并成一张卡 —— 合并后用户会以为已经记录了。</li>
+          </ul>
+          <h4>D17 离线与重发</h4>
+          <ul class="tight">
+            <li>本地先落库、后台重发：用户气泡带 <code>client_message_id</code>（幂等键），状态 <code>sending → sent → failed</code>。</li>
+            <li>失败态用灰色气泡边框 + 行尾「未送达 · 重试」，<b>不用红色感叹号</b>，与产品减压原则一致。</li>
+            <li>重发只重发 <code>POST /v1/chat</code>；任何已确认的草案 commit <b>不自动重试</b>，因为写入需要用户在场。</li>
+            <li>断网期间输入框可用、卡片按钮置灰并提示「恢复网络后可确认」。</li>
+          </ul>
+          <h4>D7 ActionDraftCard</h4>
+          <ul class="tight">
+            <li>这是全产品最重要的一张卡：它把「用户说的话」变成 <code>life_events</code> 事实层记录。</li>
+            <li>必填只有「做了什么」。时长缺失就留空并标注「你没说」，<b>禁止模型编造</b>「大概 30 分钟」。</li>
+            <li>关联目标有歧义时必须问（2 个候选就出 chips），不允许按相似度直接落库。</li>
+            <li>确认后一次事务写两条：pending 卡片确认 → <code>life_events(status=confirmed)</code>；若关联到任务，则 <code>update_task → completed</code> 且写 <code>completed_at</code>。</li>
+            <li>卡片上必须原样出现 <code>status=pending</code> 与「三处都不参与计算」的说明，让用户理解确认的意义。</li>
+          </ul>
+          <h4>D8 内联 chips</h4>
+          <ul class="tight">
+            <li>chips 不是快捷键，是<b>对当前卡片/提问的可选答复</b>：点击等于发一句话，走同一意图识别链路，不复用一套私有协议。</li>
+            <li>最多 4 个，末位固定是「都不对 / 直接说」类兜底，保证用户永远能回到自由表达。</li>
+          </ul>
+          <h4>D9 输入区</h4>
+          <ul class="tight">
+            <li>4 个意图 chips 只做<b>预填</b>（点开把模板写进输入框），不直接执行操作，避免误以为点错就改了数据。</li>
+            <li>语音按钮渲染为禁用态 + tooltip「后续版本」，保留位置但不隐藏能力边界。</li>
+            <li>placeholder 是「想到什么就说，不用先选分类…」—— 页面唯一一处直接告诉用户不用学系统概念。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="spec">
+        <div class="spec-h">组件规范<span>D10 – D18</span></div>
+        <div class="spec-b">
+          <h4>D10 PlanAdjustCard（from → to）</h4>
+          <ul class="tight">
+            <li>每一行都必须<b>左右并排</b>：原计划 / 建议改为。只给新方案等于替用户做决定。</li>
+            <li>「目标状态 active（不变）」必须显式成行。用户最怕的是「我没做到 → 系统判定我失败」，把状态不变写在卡上，是 PRD 4.3.3「AI 不能擅自改变目标状态」的可见证据。</li>
+            <li>调整会同时处理逾期任务：<b>顺延 due_at，而不是改 status</b>。paused 任务保持 paused，不因这次调整被"顺手"恢复。</li>
+            <li>「先不改」走 <code>mute_until</code> + 记录一条 motivation_change 候选，两周后仅再问一次。</li>
+          </ul>
+          <h4>D13 RecoveryCard / D16 主动提醒进入会话</h4>
+          <ul class="tight">
+            <li>主动提醒以一条 AI 消息的形式落进会话（带时间戳与「本周第 1 / 上限 2 次」的来源行），<b>不是弹窗、不是角标</b>。用户点开推送后应该看到自己已经在对话里。</li>
+            <li>卡片只陈述「缺少记录 12 天」这一事实，并给出历史对照（最长 18 天，之后自己回来了），不做任何归因。</li>
+            <li>四个 chips 覆盖 PRD 4.5.2 的原因分类；「我想直接暂停」这一项必须在，因为暂停是用户的权利而不是失败。</li>
+            <li>「这不是我说的」写 <code>proactive_events.feedback=rejected</code>，并直接下调该用户的触达频率档位 —— 反馈要立刻生效，不能只是埋点。</li>
+          </ul>
+          <h4>D11 ProvenanceLine / D12 ContextLayersCard</h4>
+          <ul class="tight">
+            <li>凡是 AI 说出与用户历史有关的话（「你卡了两次」），该气泡必须挂一条可展开的依据行：<code>retrieve_memories</code> 查询串 + 命中的 <code>life_events.id</code>。</li>
+            <li>D12 五层表默认只在追溯视图出现，日常对话不展示，避免把聊天变成调试面板。</li>
+            <li>依据行为空时<b>禁止生成这句话</b>：服务端在输出校验阶段拦截「无依据的历史断言」，回退为提问。</li>
+          </ul>
+          <h4>D14 纠正入口 / D15 焦点横幅 / D18 流式</h4>
+          <ul class="tight">
+            <li>D14 三选一（结论不对 / 依据不对 / 只是现在不对）分别对应 <code>invalidated</code>、<code>memory_feedback</code> 重算、<code>valid_until=今天</code>。只给一个「删除记忆」太粗，用户想修正的不是全部。</li>
+            <li>D15 只在系统已锁定 <code>current_focus</code> 且该焦点与最近 3 轮相关时出现；否则不渲染，顶部保持干净。</li>
+            <li>D18 打字指示器 <b>不做逐字打字机</b>：按 token 追加、每帧合并到整句，避免行高抖动。用户点输入区即可打断（<code>task.cancel()</code>），打断后已生成内容保留并标注「已中断」。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">意图 × 写入矩阵<span>本页最高风险表</span></div>
+        <div class="spec-b">
+          <table>
+            <tr><th>意图</th><th>确认后写入</th><th>确认前</th><th>禁止</th></tr>
+            <tr><td>create_goal</td><td><code>goals</code> 1 行 + <code>milestones</code> 1 行 + <code>tasks</code> 1 行 + <code>life_events(goal_created)</code></td><td>0 行</td><td>一次生成 ≥4 阶段 / 12 任务</td></tr>
+            <tr><td>record_action</td><td><code>life_events(action_completed)</code>；有任务则 <code>tasks.status→completed</code></td><td>写入 pending 事件（仅 1 行）</td><td>编造 duration；按相似度直接绑定 goal_id</td></tr>
+            <tr><td>update_goal / 调整计划</td><td><code>milestones</code>、<code>tasks.due_at / estimated_minutes</code> + <code>life_events</code> 一条</td><td>0 行</td><td>改 <code>goals.status</code>；写 <code>overdue</code></td></tr>
+            <tr><td>恢复中断（update_goal_status）</td><td><code>goals.status→active</code> + <code>life_events(goal_resumed)</code> + 计划字段</td><td>0 行</td><td>系统自行写 needs_recovery 之外的状态</td></tr>
+            <tr><td>暂停 / 放弃</td><td><code>goals.status→paused / abandoned</code> + 时间戳 + 事件</td><td>0 行</td><td>由「12 天没记录」自动推断为 abandoned</td></tr>
+            <tr><td>复盘（start_reflection）</td><td><code>reflections</code> 草稿 → 用户编辑后 <code>save_reflection</code></td><td>草稿在内存</td><td>把 AI 总结直接当作用户结论保存</td></tr>
+            <tr><td>闲聊 / 提问</td><td>无（<code>save_memory</code> 只能产生 pending 候选）</td><td>0 行</td><td>把临时情绪沉淀为 behavioral 记忆</td></tr>
+          </table>
+          <div class="warn"><b>所有写操作只有一条路径：卡片 → 用户点确认 → E2 二次确认 → 服务端事务。</b>模型输出里的 tool_call 只能进入「草案」状态，由 Tool Layer 校验参数与状态流转合法性后才执行。任何收到 <code>overdue</code> 的写入请求返回参数错误（《AI Agent与Memory架构设计》状态写入约束）。</div>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">数据契约<span>POST /v1/chat · SSE</span></div>
+        <div class="spec-b">
+<pre><span class="c">// 请求：客户端只发文本 + 会话焦点，不发推断</span>
+{ <span class="k">"conversation_id"</span>:<span class="s">"uuid"</span>,
+  <span class="k">"current_focus"</span>:<span class="s">"goal:uuid|null"</span>,
+  <span class="k">"content"</span>:<span class="s">"今天把 HSTU 第三课看完了…"</span>,
+  <span class="k">"client_message_id"</span>:<span class="s">"uuid"</span> }   <span class="c">// 幂等键</span>
+
+<span class="c">// 响应：SSE 事件序列</span>
+event: <span class="s">message.delta</span>   { <span class="k">"text"</span>:<span class="s">"这一课你卡了两次，"</span> }
+event: <span class="s">message.delta</span>   { <span class="k">"text"</span>:<span class="s">"第三次才讲开。"</span> }
+event: <span class="s">card.draft</span>      { <span class="k">"kind"</span>:<span class="s">"action_draft"</span>,
+  <span class="k">"draft_id"</span>:<span class="s">"uuid"</span>,
+  <span class="k">"fields"</span>:[{ <span class="k">"key"</span>:<span class="s">"goal_id"</span>,
+             <span class="k">"value"</span>:null,
+             <span class="k">"candidates"</span>:[{ <span class="k">"goal_id"</span>:<span class="s">"uuid"</span>,
+                           <span class="k">"title"</span>:<span class="s">"学习推荐系统"</span> }],
+             <span class="k">"origin"</span>:<span class="s">"inferred"</span> },        <span class="c">// quote|inferred|null</span>
+            { <span class="k">"key"</span>:<span class="s">"duration_minutes"</span>,
+              <span class="k">"value"</span>:null, <span class="k">"origin"</span>:<span class="s">"absent"</span> }],
+  <span class="k">"write_preview"</span>:[ <span class="s">"life_events(action_completed)"</span>,
+                    <span class="s">"tasks(…)-&gt;completed"</span> ] }
+event: <span class="s">trace</span>          { <span class="k">"reads"</span>:6, <span class="k">"writes"</span>:0,
+  <span class="k">"items"</span>:[{ <span class="k">"tool"</span>:<span class="s">"retrieve_memories"</span>,
+            <span class="k">"effect"</span>:<span class="s">"read"</span>,
+            <span class="k">"evidence"</span>:[<span class="s">"evt…4f2"</span>,<span class="s">"evt…8a1"</span>] }] }
+event: <span class="s">message.done</span>   { <span class="k">"message_id"</span>:<span class="s">"uuid"</span> }
+
+<span class="c">// 确认写入：draft_id 换真实数据，服务端重算一遍校验</span>
+POST /v1/chat/drafts/{draft_id}/commit
+{ <span class="k">"fields"</span>:{ <span class="k">"goal_id"</span>:<span class="s">"uuid"</span>, <span class="k">"duration_minutes"</span>:80 },
+  <span class="k">"decision"</span>:<span class="s">"confirm | modify | reject"</span> }
+→ 200 { <span class="k">"written"</span>:[{ <span class="k">"table"</span>:<span class="s">"life_events"</span>, <span class="k">"id"</span>:<span class="s">"uuid"</span>,
+                  <span class="k">"status"</span>:<span class="s">"confirmed"</span> },
+                 { <span class="k">"table"</span>:<span class="s">"tasks"</span>, <span class="k">"id"</span>:<span class="s">"uuid"</span>,
+                   <span class="k">"status"</span>:<span class="s">"completed"</span> }],
+        <span class="k">"goal_patch"</span>:{ <span class="k">"last_activity_at"</span>:<span class="s">"…"</span> } }</pre>
+          <h4>页面状态矩阵</h4>
+          <table>
+            <tr><th>状态</th><th>判定</th><th>表现</th></tr>
+            <tr><td>空会话</td><td>新用户 0 条消息</td><td>一条开放提问（「最近有什么事一直在你心里？」），<b>不做</b>功能介绍轮播、不给 6 个建议 prompt</td></tr>
+            <tr><td>流式</td><td>SSE 未 done</td><td>D18 指示器 → 逐段追加；输入区仍可用，可打断</td></tr>
+            <tr><td>有未确认草案</td><td>存在 <code>draft</code> 未 commit</td><td>卡片保持可操作；<b>此时同类意图再来不重复出卡</b>，改为在旧卡上追问</td></tr>
+            <tr><td>草案过期</td><td>&gt; 24h 未确认</td><td>降级为「这次没确认，已跳过」，无红点、无未处理计数</td></tr>
+            <tr><td>多候选歧义</td><td>goal/task 匹配 ≥2</td><td>出 chips 问，不给「最可能的那个」直接写</td></tr>
+            <tr><td>网络中断</td><td>请求失败</td><td>用户气泡标「未送达」+ 重试；重试带同一 <code>client_message_id</code>，不重复写入（D17）</td></tr>
+            <tr><td>服务不可用</td><td>模型超时</td><td>提示可去「记录一件事」手动补记 —— 核心记录路径不依赖 LLM 可用</td></tr>
+            <tr><td>上下文超长</td><td>超 token 预算</td><td>服务端摘要旧消息并保留业务数据层；客户端无感，不显示「会话过长」</td></tr>
+          </table>
+          <h4>实现要点</h4>
+          <ul class="tight">
+            <li><code>LazyVStack</code> + <code>ScrollViewReader</code>，新消息用 <code>withAnimation</code> 滚到底；<b>卡片 resolve 后高度变小</b>，要在同一事务里用 <code>.animation(.easeOut(duration:0.25))</code> 避免跳动。</li>
+            <li>MessagePart 用 <code>Identifiable</code> 稳定 id：delta 只追加文本 part，不重建卡片视图，否则每次刷新都触发卡片动画。</li>
+            <li>SSE 用 <code>URLSession.bytes(for:)</code> 逐行解析，<code>Task</code> 可取消；App 进后台断流后靠 <code>GET /v1/conversations/{id}/messages</code> 补齐，不假设连接一定活着。</li>
+            <li>乐观更新：用户气泡先本地渲染（<code>client_message_id</code> 对账），失败再回滚标记未送达。</li>
+            <li>写操作全部走 draft commit 接口，<b>客户端不直接调业务写接口</b>，保证「确认前不落地」这条规则在一处实现。</li>
+            <li>键盘遮挡：chips 行随键盘隐藏（只保留输入行），SafeArea 由 <code>.ignoresSafeArea(.keyboard)</code> 自控。</li>
+          </ul>
+          <h4>红线自查</h4>
+          <ul class="tight">
+            <li>页面上不出现「任务」「事件」「记忆」等系统词汇（<code>status=pending</code> 这类技术串只在依据行出现，且配中文说明）。</li>
+            <li>AI 不得输出「你是不是放弃了」「这样下去不行」类判断句；中断检测只说「缺少记录」。</li>
+            <li>无未读消息数、无待确认角标、无「你有 3 条待处理」。待确认事项只在原位出现在消息流里。</li>
+            <li>所有写入均需明确确认或用户已授权的规则（PRD 5.3），本表逐条对齐；无「AI 顺手帮你做了」的路径。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="spec">
+        <div class="spec-h">浮层索引<span>E1 – E6</span></div>
+        <div class="spec-b">
+          <table class="mx">
+            <tr><th>ID / 组件</th><th>触发入口</th><th>形态</th><th>写库时机</th><th>是否写库</th></tr>
+            <tr data-spec="E1"><td><code>E1</code><br>DraftEditor</td><td>卡片「修改草案」/「时间范围不太对」等 chips</td><td>底部 sheet</td><td>不写；改完回到卡片，仍需 E2</td><td class="n">否</td></tr>
+            <tr data-spec="E2"><td><code>E2</code><br>CommitConfirm</td><td>任何卡片的<b>主操作</b></td><td>居中 alert · 列 write_preview</td><td>确认后同一事务落库</td><td class="y">是 · 全局唯一写入口</td></tr>
+            <tr data-spec="E3"><td><code>E3</code><br>ToolTrace</td><td>依据行「查看这次调用了哪些工具 ›」</td><td>底部 sheet</td><td>—</td><td class="n">否 · 只读</td></tr>
+            <tr data-spec="E4"><td><code>E4</code><br>HistorySheet</td><td>导航栏 ◷</td><td>底部 sheet</td><td>切换 <code>current_focus</code> 时回写游标</td><td class="n">只读游标</td></tr>
+            <tr data-spec="E5"><td><code>E5</code><br>MemoryCorrection</td><td>卡片「这不是我说的」/ D14 纠正入口</td><td>底部 sheet</td><td>立即写 <code>memory_feedback</code>，删除记忆需二次确认</td><td class="y">是 · 唯一「点了就生效」的例外</td></tr>
+            <tr data-spec="E6"><td><code>E6</code><br>FocusSwitcher</td><td>焦点横幅「换一个 ›」</td><td>底部 sheet</td><td>—</td><td class="n">否 · 仅当前会话游标</td></tr>
+          </table>
+          <div class="rule"><b>E5 是唯一不需要 E2 的写入</b>，理由是「纠正 AI 的错误理解」对用户是减损操作，风险方向与写入相反。这一点要在实现说明里写死，否则一定会被要求统一走确认流。</div>
+          <div class="warn">E2 的 <code>write_preview</code> 必须由服务端生成、客户端原样渲染。禁止前端自己拼「将写入 X 张表」的文案 —— 一旦与真实事务不一致，这扇门就再也守不住。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="split" id="fsm">
+  <div class="split-head">
+    <span class="split-idx">04 / STATE MACHINE</span>
+    <h2 class="split-title">统一状态机</h2>
+    <span class="split-sub">GoalStatus.swift · TaskStatus.swift · 三处实现唯一来源</span>
+  </div>
+  <p class="split-goal">这一节是 SwiftUI 编码前的<b>锁定项</b>：两套枚举、每条合法边、每条边的触发方与界面入口，全部对齐《数据库详细设计》4.5。开发时把下表直接翻译成 <code>static func allowed(_ from:to:) -&gt; Bool</code> 与服务端同一份字典，状态流转测试按边逐条写。</p>
+
+  <div class="board wide">
+    <div class="spec">
+      <div class="spec-h">目标状态机<span>6 态 · 无逾期态</span></div>
+      <div class="spec-b">
+        <div class="fsm">
+        <svg viewBox="0 0 660 320" role="img" aria-label="目标状态流转图">
+          <defs>
+            <marker id="au" markerWidth="7" markerHeight="7" refX="6" refY="3.2" orient="auto"><path d="M0 0 6.4 3.2 0 6.4z" fill="#5E7F6C"/></marker>
+            <marker id="as" markerWidth="7" markerHeight="7" refX="6" refY="3.2" orient="auto"><path d="M0 0 6.4 3.2 0 6.4z" fill="#B9822F"/></marker>
+            <marker id="an" markerWidth="7" markerHeight="7" refX="6" refY="3.2" orient="auto"><path d="M0 0 6.4 3.2 0 6.4z" fill="#A9A296"/></marker>
+          </defs>
+          <path class="e user" d="M116,133 L194,133" marker-end="url(#au)"/>
+          <path class="e user" d="M68,154 C58,246 260,304 466,288" marker-end="url(#au)"/>
+          <path class="e sys" d="M292,112 C330,58 360,40 398,38" marker-end="url(#as)"/>
+          <path class="e user" d="M400,58 C352,84 320,106 302,120" marker-end="url(#au)"/>
+          <path class="e user" d="M300,148 C344,160 368,166 398,168" marker-end="url(#au)"/>
+          <path class="e user" d="M400,182 C350,190 320,168 302,150" marker-end="url(#au)"/>
+          <path class="e user" d="M420,62 C404,100 404,120 414,148" marker-end="url(#au)"/>
+          <path class="e user" d="M440,62 C400,120 320,200 290,238" marker-end="url(#au)"/>
+          <path class="e user" d="M520,62 C562,120 562,190 528,238" marker-end="url(#au)"/>
+          <path class="e user" d="M475,192 L475,238" marker-end="url(#au)"/>
+          <path class="e user" d="M248,154 L248,238" marker-end="url(#au)"/>
+          <path class="e user" d="M280,154 C318,196 356,230 396,248" marker-end="url(#au)"/>
+          <path class="e user" style="stroke-width:1.7" d="M400,244 C330,224 292,180 288,156" marker-end="url(#au)"/>
+          <text class="e-t" x="352" y="52" fill="#B9822F">系统标记</text>
+          <text class="e-t" x="336" y="104">用户确认</text>
+          <text class="e-t" x="300" y="212">重新开始 · 核心场景</text>
+          <g><rect class="nd" x="12" y="112" width="104" height="42" rx="11"/><text class="nd-t" x="64" y="131" text-anchor="middle">规划中</text><text class="nd-v" x="64" y="144" text-anchor="middle">planning</text></g>
+          <g><rect class="nd hub" x="196" y="112" width="104" height="42" rx="11"/><text class="nd-t" x="248" y="131" text-anchor="middle">进行中</text><text class="nd-v" x="248" y="144" text-anchor="middle">active · 枢纽</text></g>
+          <g><rect class="nd" x="400" y="20" width="150" height="42" rx="11"/><text class="nd-t" x="475" y="39" text-anchor="middle">待恢复</text><text class="nd-v" x="475" y="52" text-anchor="middle">needs_recovery</text></g>
+          <g><rect class="nd" x="400" y="150" width="150" height="42" rx="11"/><text class="nd-t" x="475" y="169" text-anchor="middle">暂停中</text><text class="nd-v" x="475" y="182" text-anchor="middle">paused · 永不催促</text></g>
+          <g><rect class="nd term" x="196" y="240" width="104" height="42" rx="11"/><text class="nd-t" x="248" y="259" text-anchor="middle">已完成</text><text class="nd-v" x="248" y="272" text-anchor="middle">completed · 终态</text></g>
+          <g><rect class="nd term" x="400" y="240" width="150" height="42" rx="11"/><text class="nd-t" x="475" y="259" text-anchor="middle">已放弃</text><text class="nd-v" x="475" y="272" text-anchor="middle">abandoned · 可回 active</text></g>
+        </svg>
+        <div class="fsm-legend">
+          <span><i class="u"></i>仅用户可触发</span>
+          <span><i class="s"></i>系统可标记 · 需用户确认</span>
+          <span><b style="color:var(--ink2)">逾期不是节点</b>：active 超过 target_date 仍是 active</span>
+        </div>
+        </div>
+        <div class="rule" style="margin-bottom:0"><b>paused 与 needs_recovery 是两个不同的入口。</b>前者来自用户说「先停一下」，后者来自系统发现缺少记录；paused 目标不产中断提醒，needs_recovery 必须等用户确认才改状态。二者不可互相自动推导。</div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-h">任务状态机<span>5 持久态 + 1 计算态</span></div>
+      <div class="spec-b">
+        <div class="fsm">
+        <svg viewBox="0 0 660 330" role="img" aria-label="任务状态流转图">
+          <path class="e user" d="M116,141 L198,141" marker-end="url(#au)"/>
+          <path class="e user" d="M320,141 L398,141" marker-end="url(#au)"/>
+          <path class="e user" d="M64,120 C64,52 455,48 455,116" marker-end="url(#au)"/>
+          <path class="e user" d="M88,162 C120,208 160,238 198,252" marker-end="url(#au)"/>
+          <path class="e" style="stroke:#5E7F6C;opacity:.5" d="M104,162 C200,226 330,248 398,258" marker-end="url(#au)"/>
+          <path class="e user" d="M240,162 L240,244" marker-end="url(#au)"/>
+          <path class="e user" d="M300,162 C340,200 372,232 400,250" marker-end="url(#au)"/>
+          <path class="e user" d="M200,244 C146,232 104,196 94,164" marker-end="url(#au)"/>
+          <path class="e user" d="M258,244 L258,164" marker-end="url(#au)"/>
+          <path class="e user" d="M320,266 L398,266" marker-end="url(#au)"/>
+          <path class="e user" style="stroke-width:1.5" d="M455,286 L455,304 Q455,312 447,312 L14,312 Q6,312 6,304 L6,150 Q6,141 11,141" marker-end="url(#au)"/>
+          <path class="e back" d="M432,118 C400,74 340,96 322,124" marker-end="url(#an)"/>
+          <path class="e calc" d="M40,162 L40,244" marker-end="url(#as)"/>
+          <text class="e-t" x="64" y="196" fill="#B9822F">due_at 过期</text>
+          <text class="e-t" x="336" y="80" fill="#A9A296">仅误操作更正</text>
+          <text class="e-t" x="212" y="328">abandoned → todo · 重新开启</text>
+          <text class="e-t" x="265" y="203" fill="#A9A296">恢复</text>
+          <text class="e-t" x="222" y="212" fill="#A9A296">暂停</text>
+          <g><rect class="nd" x="12" y="120" width="104" height="42" rx="11"/><text class="nd-t" x="64" y="139" text-anchor="middle">未开始</text><text class="nd-v" x="64" y="152" text-anchor="middle">todo</text></g>
+          <g><rect class="nd hub" x="200" y="120" width="120" height="42" rx="11"/><text class="nd-t" x="260" y="139" text-anchor="middle">进行中</text><text class="nd-v" x="260" y="152" text-anchor="middle">in_progress</text></g>
+          <g><rect class="nd term" x="400" y="120" width="110" height="42" rx="11"/><text class="nd-t" x="455" y="139" text-anchor="middle">已完成</text><text class="nd-v" x="455" y="152" text-anchor="middle">completed</text></g>
+          <g><rect class="nd calc" x="12" y="246" width="104" height="40" rx="11"/><text class="nd-t" x="64" y="264" text-anchor="middle" fill="#B9822F">已逾期</text><text class="nd-v" x="64" y="277" text-anchor="middle">overdue · 计算</text></g>
+          <g><rect class="nd" x="200" y="246" width="120" height="40" rx="11"/><text class="nd-t" x="260" y="264" text-anchor="middle">已暂停</text><text class="nd-v" x="260" y="277" text-anchor="middle">paused</text></g>
+          <g><rect class="nd term" x="400" y="246" width="110" height="40" rx="11"/><text class="nd-t" x="455" y="264" text-anchor="middle">已放弃</text><text class="nd-v" x="455" y="277" text-anchor="middle">abandoned</text></g>
+        </svg>
+        <div class="fsm-legend">
+          <span><i class="u"></i>用户操作触发</span>
+          <span><i class="b"></i>更正性回退 · 记操作日志</span>
+          <span><i class="s"></i>展示层计算，无入边</span>
+        </div>
+        </div>
+        <div class="warn" style="margin-bottom:0"><b>overdue 没有入边，只有视图。</b>它是 <code>todo</code> / <code>in_progress</code> 在 <code>due_at &lt; NOW()</code> 时的别名。任何 <code>update_task(status="overdue")</code> 一律返回参数错误；界面「已逾期」这一行的操作按钮，实际由它背后的真实 status 决定。</div>
+      </div>
+    </div>
+  </div>
+  <div class="board" style="margin-top:18px">
+    <div class="spec">
+      <div class="spec-h">目标流转明细<span>每条边的触发方与副作用</span></div>
+      <div class="spec-b">
+        <table class="mx">
+          <tr><th>From</th><th>To</th><th>谁能做</th><th>界面入口</th><th>副作用</th></tr>
+          <tr><td>planning</td><td class="y">active</td><td>用户</td><td>A6 / B8 / D4</td><td>—</td></tr>
+          <tr><td>planning</td><td class="y">abandoned</td><td>用户</td><td>C5</td><td>abandoned_at</td></tr>
+          <tr><td>active</td><td class="y">paused</td><td><b>仅用户</b></td><td>C5</td><td>paused_at · goal_paused</td></tr>
+          <tr><td>active</td><td class="y">needs_recovery</td><td>系统标记 + 用户确认</td><td>B9 / D13</td><td>idle_days · goal_needs_recovery</td></tr>
+          <tr><td>active</td><td class="y">completed</td><td><b>仅用户确认</b></td><td>C5</td><td>completed_at · 阶段同步</td></tr>
+          <tr><td>active</td><td class="y">abandoned</td><td>用户</td><td>C5 二次确认</td><td>abandoned_at · goal_abandoned</td></tr>
+          <tr><td>paused</td><td class="y">active</td><td>用户</td><td>B12 / A6</td><td>清 paused_at · goal_resumed</td></tr>
+          <tr><td>paused</td><td class="y">needs_recovery</td><td>系统（长期无记录）</td><td>B9</td><td>清 paused_at</td></tr>
+          <tr><td>paused</td><td class="y">abandoned</td><td>用户</td><td>C5</td><td>abandoned_at</td></tr>
+          <tr><td>needs_recovery</td><td class="y">active</td><td>用户确认</td><td>B10 → C2</td><td>goal_resumed · 计划改小</td></tr>
+          <tr><td>needs_recovery</td><td class="y">paused</td><td>用户</td><td>B9 chips</td><td>paused_at（转为主动暂停）</td></tr>
+          <tr><td>needs_recovery</td><td class="y">completed</td><td>用户</td><td>C5</td><td>completed_at</td></tr>
+          <tr><td>needs_recovery</td><td class="y">abandoned</td><td>用户</td><td>C5</td><td>abandoned_at · 保留 motivation</td></tr>
+          <tr><td>completed</td><td class="n">无出边</td><td>—</td><td>只读</td><td>—</td></tr>
+          <tr><td>abandoned</td><td class="y">active</td><td>用户</td><td>B12「重新开始」</td><td>清 abandoned_at · goal_resumed</td></tr>
+        </table>
+        <div class="rule">「谁能做」这一列直接决定按钮是否渲染。系统能做的只有 <code>active → needs_recovery</code> 一条，且必须经确认才落地。</div>
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-h">任务流转明细<span>含时间戳清理</span></div>
+      <div class="spec-b">
+        <table class="mx">
+          <tr><th>From</th><th>To</th><th>触发</th><th>界面入口</th><th>时间戳动作</th></tr>
+          <tr><td>todo</td><td class="y">in_progress</td><td>用户</td><td>C1「开始」/ B8</td><td>start_at = now</td></tr>
+          <tr><td>todo</td><td class="y">completed</td><td>用户</td><td>C1「完成」/ D7</td><td>completed_at = now</td></tr>
+          <tr><td>todo</td><td class="y">paused</td><td>用户</td><td>C1「暂停」</td><td>paused_at = now</td></tr>
+          <tr><td>todo</td><td class="y">abandoned</td><td>用户</td><td>C1「放弃」</td><td>abandoned_at = now</td></tr>
+          <tr><td>in_progress</td><td class="y">completed</td><td>用户</td><td>B5 勾选 / C1</td><td>completed_at · 清 start_at</td></tr>
+          <tr><td>in_progress</td><td class="y">paused</td><td>用户</td><td>C1</td><td>paused_at · 保留 start_at</td></tr>
+          <tr><td>in_progress</td><td class="y">abandoned</td><td>用户</td><td>C1</td><td>abandoned_at</td></tr>
+          <tr><td>in_progress</td><td class="x">todo</td><td class="x">禁止</td><td>无入口</td><td>—（回退统一走 paused）</td></tr>
+          <tr><td>paused</td><td class="y">todo / in_progress</td><td>用户「恢复」</td><td>C1</td><td>清 paused_at；due_at 过期 → 强制改期</td></tr>
+          <tr><td>paused</td><td class="y">abandoned</td><td>用户</td><td>C1</td><td>abandoned_at · 清 paused_at</td></tr>
+          <tr><td>completed</td><td class="y">in_progress</td><td>用户「取消完成」</td><td>C1</td><td>清 completed_at · 软删对应事件</td></tr>
+          <tr><td>abandoned</td><td class="y">todo</td><td>用户「重新开启」</td><td>C1</td><td>清 abandoned_at · 保留历史事件</td></tr>
+          <tr><td>overdue</td><td class="x">不接受写入</td><td class="x">—</td><td>无「标记逾期」</td><td>改期或完成即消失</td></tr>
+        </table>
+        <div class="warn">每条边都必须同时写 <code>life_events</code>：任务完成 → <code>action_completed</code>；暂停/放弃 → 对应事件。<b>只改 status 不写事件</b>的实现会让成长时间线漏记录，这是最容易偷工减料的地方。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="board" style="margin-top:18px">
+    <div class="spec">
+      <div class="spec-h">枚举落地<span>三处同源</span></div>
+      <div class="spec-b">
+<pre><span class="c">// iOS · GoalStatus.swift —— 禁止散落的字符串字面量</span>
+enum <b>GoalStatus</b>: String, Codable {
+  case planning, active, paused
+  case needsRecovery = <span class="s">"needs_recovery"</span>
+  case completed, abandoned
+}
+enum <b>TaskStatus</b>: String, Codable {          <span class="c">// 5 个，无 overdue</span>
+  case todo, inProgress = <span class="s">"in_progress"</span>
+  case completed, paused, abandoned
+}
+enum <b>TaskDisplayStatus</b>: String, Codable {   <span class="c">// 6 个，服务端下发</span>
+  case todo, inProgress, completed, paused, abandoned, overdue
+}
+<span class="c">// overdue 只出现在 TaskDisplayStatus，</span>
+<span class="c">// 客户端没有把它写回服务器的类型可传。</span>
+
+<span class="c">// Server · domain/status.py</span>
+GOAL_TRANSITIONS = {
+  <span class="s">"planning"</span>: {<span class="s">"active"</span>, <span class="s">"abandoned"</span>},
+  <span class="s">"active"</span>: {<span class="s">"paused"</span>, <span class="s">"needs_recovery"</span>,
+             <span class="s">"completed"</span>, <span class="s">"abandoned"</span>},
+  <span class="s">"paused"</span>: {<span class="s">"active"</span>, <span class="s">"needs_recovery"</span>, <span class="s">"abandoned"</span>},
+  <span class="s">"needs_recovery"</span>: {<span class="s">"active"</span>, <span class="s">"paused"</span>,
+                     <span class="s">"completed"</span>, <span class="s">"abandoned"</span>},
+  <span class="s">"completed"</span>: <span class="k">set</span>(),
+  <span class="s">"abandoned"</span>: {<span class="s">"active"</span>},
+}
+USER_ONLY = {(<span class="s">"active"</span>, <span class="s">"paused"</span>),
+             (<span class="s">"active"</span>, <span class="s">"completed"</span>)}
+<span class="c"># 违反 → 409 invalid_transition（不是 500）</span></pre>
+        <h4>测试清单（按边写，不按页面写）</h4>
+        <ul class="tight">
+          <li>目标 14 条合法边 + 2 条终态断言；任务 11 条合法边 + 1 条禁止边（in_progress→todo）。</li>
+          <li>每个写入接口：传 <code>overdue</code> 必须 400；传另一套枚举的值（goal 接口传 <code>todo</code>）必须 400。</li>
+          <li>时间戳矩阵：进入态必须有值、离开态必须清空，逐条断言（4.5.3）。</li>
+          <li>副作用断言：每次状态变更必须产生 1 条 <code>life_events</code>，且 <code>source</code> 与实际触发方一致。</li>
+          <li>暂停语义：paused 目标/任务在 7/12 天后仍不产 <code>proactive_events</code>。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="split" id="matrix">
+  <div class="split-head">
+    <span class="split-idx">05 / CROSS PAGE MATRIX</span>
+    <h2 class="split-title">状态 × 界面矩阵</h2>
+    <span class="split-sub">一个状态在七个地方必须长成同一个样子</span>
+  </div>
+  <p class="split-goal">前三节的组件规则如果散落各处，编码时一定会写歪。这一节把每个状态在所有界面、所有来源字段一次摊平，作为验收脚本的依据：<b>同一状态在首页、列表、详情、对话、成长、推送六处出现时，文案、颜色、排序、可操作性必须完全来自这张表。</b></p>
+
+  <div class="board wide">
+    <div class="spec">
+      <div class="spec-h">目标状态 · 跨界面表现<span>6 态全量</span></div>
+      <div class="spec-b">
+        <table class="mx">
+          <tr><th>状态 / DB</th><th>标签样式</th><th>首页 A3</th><th>目标列表分组</th><th>详情页主卡</th><th>底部固定区</th><th>主动提醒</th><th>驱动字段</th></tr>
+          <tr><td>规划中<br><code>planning</code></td><td><span class="st next">gray</span></td><td>不进 A3（未开始）</td><td>正在进行</td><td>B8「第一步」</td><td>聊聊怎么开始</td><td class="n">否</td><td><code>goals.status</code></td></tr>
+          <tr><td>进行中<br><code>active</code></td><td><span class="st done">sage</span></td><td><b>置顶区</b>（按优先级）</td><td>正在进行</td><td>B8 下一步</td><td>记录进展 / 和 AI 聊聊</td><td class="y">按阈值</td><td><code>status</code> + <code>priority</code></td></tr>
+          <tr><td>暂停中<br><code>paused</code></td><td><span class="st next">gray</span></td><td class="n">不出现</td><td>暂时暂停</td><td>B10 温和承接</td><td>重新开始</td><td class="x"><b>永不</b></td><td><code>paused_at</code></td></tr>
+          <tr><td>待恢复<br><code>needs_recovery</code></td><td><span class="st now">amber</span></td><td><b>第一位置</b></td><td>待重新开始</td><td>B9 + B10</td><td>记录进展 / 和 AI 聊聊</td><td class="y">是（一次）</td><td><code>idle_days</code> 计算</td></tr>
+          <tr><td>已完成<br><code>completed</code></td><td><span class="st done">sage · 实心</span></td><td class="n">不出现</td><td>已完成</td><td>成果汇总（只读）</td><td>回顾这段过程</td><td class="n">否</td><td><code>completed_at</code></td></tr>
+          <tr><td>已放弃<br><code>abandoned</code></td><td><span class="st next">gray · 空心</span></td><td class="n">不出现</td><td>已完成（不同标识）</td><td>B11 + B12</td><td>重新开始</td><td class="n">否</td><td><code>abandoned_at</code></td></tr>
+        </table>
+        <div class="rule">「逾期」不出现在这张表里 —— 目标没有逾期态。超过 <code>target_date</code> 只影响 B1 日期行尾的琥珀色小字，<b>不改变分组、排序、颜色、可操作性中的任何一项</b>。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="board wide" style="margin-top:18px">
+    <div class="spec">
+      <div class="spec-h">任务状态 · 跨界面表现<span>6 展示 / 5 持久</span></div>
+      <div class="spec-b">
+        <table class="mx">
+          <tr><th>展示态</th><th>DB</th><th>持久化</th><th>勾选框</th><th>标签</th><th>列表位置</th><th>筛选翻译</th><th>可执行</th></tr>
+          <tr><td>未开始</td><td><code>todo</code></td><td class="y">是</td><td>空心</td><td><span class="st next">gray</span></td><td>第 3</td><td><code>status='todo' AND (display&lt;&gt;'overdue')</code></td><td>开始·完成·暂停·改期·放弃·编辑</td></tr>
+          <tr><td>进行中</td><td><code>in_progress</code></td><td class="y">是</td><td>环形 62%</td><td><span class="st done">sage</span></td><td>第 1</td><td><code>status='in_progress' AND NOT overdue</code></td><td>完成·暂停·改期·放弃·编辑</td></tr>
+          <tr><td>已逾期</td><td><code>todo</code> / <code>in_progress</code></td><td class="x"><b>否</b></td><td>空心 + 琥珀左条</td><td><span class="st over">amber</span></td><td>第 2</td><td><code>status NOT IN ('completed','abandoned','paused') AND due_at &lt; NOW()</code></td><td>开始·完成·暂停·改期·放弃</td></tr>
+          <tr><td>已暂停</td><td><code>paused</code></td><td class="y">是</td><td>虚线圈</td><td><span class="st next">gray</span></td><td>第 4</td><td><code>status='paused'</code></td><td>恢复·放弃·编辑</td></tr>
+          <tr><td>已完成</td><td><code>completed</code></td><td class="y">是</td><td>实心勾</td><td><span class="st done">sage</span></td><td>第 5（沉底不折叠）</td><td><code>status='completed'</code></td><td>取消完成</td></tr>
+          <tr><td>已放弃</td><td><code>abandoned</code></td><td class="y">是</td><td>空心 + 删除线标题</td><td><span class="st next">gray</span></td><td>第 6</td><td><code>status='abandoned'</code></td><td>重新开启</td></tr>
+        </table>
+        <div class="warn"><b>客户端筛选永远不传 <code>overdue</code>。</b>六个筛选项里「已逾期」在请求中必须是上面那条 SQL 条件（或等价的服务端参数 <code>filter=overdue</code>），不能变成 <code>status=overdue</code>。UI 看起来是同一回事，接口层是完全不同的两回事 —— 这是最容易写错的一处。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="board" style="margin-top:18px">
+    <div class="spec">
+      <div class="spec-h">界面元素 → 数据来源<span>写代码时逐行对照</span></div>
+      <div class="spec-b">
+        <table class="mx">
+          <tr><th>界面元素</th><th>API 字段</th><th>DB 来源</th><th>计算方式</th></tr>
+          <tr><td>A2 AI 陪伴卡片</td><td><code>proactive.text</code></td><td><code>proactive_events</code></td><td>服务端预先算好，客户端不算</td></tr>
+          <tr><td>A3 目标行·当前阶段</td><td><code>current_milestone.title</code></td><td><code>milestones</code> sort_order</td><td>首个 <code>active</code></td></tr>
+          <tr><td>A3 上次行动</td><td><code>last_activity_at</code></td><td><code>life_events.occurred_at</code></td><td>MAX(confirmed) · 非 tasks</td></tr>
+          <tr><td>A3 进度条</td><td><code>progress</code></td><td><code>milestones</code> + <code>tasks</code></td><td>服务端派生，≥2 阶段才展示</td></tr>
+          <tr><td>A4 最近的自己</td><td><code>recent_events[]</code></td><td><code>life_events</code></td><td>默认 confirmed，pending 追加</td></tr>
+          <tr><td>B1 已超出原计划 N 天</td><td><code>goal.overdue_days</code></td><td><code>goals.target_date</code></td><td>服务端按用户时区算</td></tr>
+          <tr><td>B2 动机原文</td><td><code>goal.motivation</code></td><td><code>goals.motivation</code></td><td>原文，AI 不改写</td></tr>
+          <tr><td>B5 已逾期标签</td><td><code>task.display_status</code></td><td><code>tasks.due_at</code> + <code>status</code></td><td>CASE WHEN（4.4.3）</td></tr>
+          <tr><td>B5 操作按钮</td><td><code>task.allowed_actions[]</code></td><td>4.5.2 流转表</td><td>服务端下发，客户端不判断</td></tr>
+          <tr><td>B6 6 次/月</td><td><code>activity_summary</code></td><td><code>life_events</code> count</td><td>confirmed · 近 30 天</td></tr>
+          <tr><td>B7 推断条目</td><td><code>memories[]</code></td><td><code>memories</code> goal_id</td><td>active · conf ≥ 0.6</td></tr>
+          <tr><td>D4 草案字段来源</td><td><code>fields[].origin</code></td><td>用户原话 / 推断</td><td>quote · inferred · absent</td></tr>
+          <tr><td>D7 待确认事件</td><td><code>draft.write_preview</code></td><td><code>life_events</code> 未写</td><td>确认前不落库</td></tr>
+          <tr><td>D11 工具轨迹</td><td><code>trace.items[]</code></td><td>Tool Layer 日志</td><td>read / write 分栏</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="spec">
+      <div class="spec-h">一致性验收<span>可直接 grep 的规则</span></div>
+      <div class="spec-b">
+        <h4>接口层</h4>
+        <ul class="tight">
+          <li>响应里凡是状态字段，一律叫 <code>display_status</code>（展示）或 <code>status</code>（存储），<b>不出现第三个名字</b>。</li>
+          <li>所有写状态接口只接受各自枚举；收到 <code>overdue</code> 或跨枚举值 → 400。</li>
+          <li>非法流转 → 409 <code>invalid_transition</code>，带 <code>allowed</code> 数组，客户端可直接刷新按钮。</li>
+          <li>列表接口必须带 <code>allowed_actions</code>，否则客户端会自己写一套判断（禁止）。</li>
+        </ul>
+        <h4>客户端</h4>
+        <ul class="tight">
+          <li>全局搜 <code>"overdue"</code>：只允许出现在 <code>TaskDisplayStatus</code> 与颜色映射里，<b>不得出现在任何请求体</b>。</li>
+          <li>全局搜颜色：<code>--danger</code> / 红色不得用于任务或目标状态，仅用于删除数据的确认页。</li>
+          <li>「逾期」二字在界面上永远搭配「超出 N 天」这类中性量词，不搭配「失败」「未坚持」。</li>
+          <li>无未读计数、无红点、无「N 项待处理」；待确认卡片只原位展示。</li>
+        </ul>
+        <h4>数据层</h4>
+        <ul class="tight">
+          <li><code>tasks.status</code> 取值集合 = <code>chk_task_status</code> = <code>TaskStatus</code> 枚举，三处逐字一致。</li>
+          <li>状态变更事务内必写时间戳与 <code>life_events</code>，缺一即测试失败。</li>
+          <li><code>life_events.status=pending</code> 的行不得出现在成长时间线、中断检测、Memory 蒸馏三处的 SQL 里。</li>
+          <li>时间戳一致性按 4.5.3 断言；服务层校验，暂不加 DB 约束（避免回退逻辑复杂化）。</li>
+        </ul>
+        <div class="rule">这四组规则各对应至少一个测试文件。<b>状态问题不是靠 review 防住的，是靠一份共享枚举 + 一张流转表防住的。</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="split" id="open">
+  <div class="split-head">
+    <span class="split-idx">06 / OPEN ITEMS</span>
+    <h2 class="split-title">编码前待确认</h2>
+    <span class="split-sub">每一条都是一次潜在返工</span>
+  </div>
+  <p class="split-goal">把四份文档压到一屏时，暴露出 <b>9 处必须先定、后写代码</b> 的空隙。它们不是文档缺陷，而是有意留给实现的自由度 —— 但 SwiftUI 里没有「自由」，只有「已经写死的那一个选择」。绿色按钮是我读完全部四份文档后的倾向，确认后我会同步改 <code>数据库详细设计.md</code> 与 PRD，再开始编码。</p>
+
+  <div class="board">
+    <div class="spec">
+      <div class="spec-h">数据模型缺口<span>O1 – O5</span></div>
+      <div class="spec-b">
+
+        <div class="open-item">
+          <h4>O1 · 任务要不要优先级 <span class="pill">tasks</span></h4>
+          <p><code>goals</code> 有 <code>priority（low/medium/high）</code>，<code>tasks</code> 没有；但 B5 列表排序、首页 A3「下一步」都需要一个「先做哪个」的依据。当前原型完全靠 <code>sort_order + due_at</code> 排，界面上也没有优先级控件。</p>
+          <div class="opt"><button class="pick">MVP 不加列，只用 sort_order</button><button>补 priority 列</button><button>继承 goal.priority</button></div>
+          <p style="margin-top:8px;color:var(--ink3)">倾向理由：PRD 3.2 第四层「任务属性」表里本来就没有优先级，加列等于改需求。真正需要排序时先让用户手动拖动，成本最低。</p>
+        </div>
+
+        <div class="open-item">
+          <h4>O2 · 阶段缺完成时间与成果字段 <span class="pill">milestones</span></h4>
+          <p>PRD 3.2 第三层要求每个阶段记录「实际开始时间 / 实际完成时间 / 阶段成果」，但 4.3 的字段表只有 <code>start_date</code>、<code>target_date</code>、<code>status</code>、<code>sort_order</code> —— 三个字段全部无处落地，成长时间线里也没法把「阶段达成」画成一条真实记录。</p>
+          <div class="opt"><button class="pick">补 actual_start_at / actual_completed_at / outcome</button><button>全部由 life_events 派生，不加列</button></div>
+        </div>
+
+        <div class="open-item">
+          <h4>O3 · 目标缺 abandoned_at <span class="pill">goals</span></h4>
+          <p>4.5 明确「目标状态变更要写对应时间戳」，<code>tasks</code> 的 DDL 里有 <code>abandoned_at</code>，但 <code>goals</code> 4.2 只有 <code>completed_at</code>、<code>paused_at</code>。本原型的跨界面矩阵（第 05 节）已经在用 <code>abandoned_at</code> 驱动「已放弃」分组展示，属于引用了不存在的列。</p>
+          <div class="opt"><button class="pick">补 goals.abandoned_at</button><button>用 updated_at 近似</button></div>
+        </div>
+
+        <div class="open-item">
+          <h4>O4 · 「最近行动时间」要不要入库 <span class="pill">goals / 接口</span></h4>
+          <p>首页 A3、目标列表、详情页 B2 都要显示「N 天前」，中断检测又完全依赖它。但 <code>goals</code> 里没有 <code>last_activity_at</code>；对话写入契约里我写了 <code>goal_patch.last_activity_at</code>，那其实是个派生值。要么加冗余列并在事务内维护，要么每次聚合 <code>life_events</code>。</p>
+          <div class="opt"><button class="pick">加冗余列，事务内同步写</button><button>纯派生，加物化视图</button><div style="flex:1"></div></div>
+          <p style="margin-top:8px;color:var(--ink3)">中断检测是高频查询，纯派生会让每条规则都变成一次 <code>MAX(occurred_at)</code> 扫描；冗余列 + 一致性测试更稳。</p>
+        </div>
+
+        <div class="open-item">
+          <h4>O5 · due_at 为空 = 永不逾期？ <span class="pill">语义</span></h4>
+          <p><code>tasks.due_at</code> 可空，而展示态 SQL 是 <code>due_at &lt; NOW()</code>。<code>NULL</code> 参与比较结果为 <code>NULL</code>，所以「无截止时间的任务永远不会变成 overdue」在 SQL 上天然成立 —— 但这是个<b>未被写下来的语义</b>，换一个人写 Service 就可能写成 <code>COALESCE</code>。</p>
+          <div class="opt"><button class="pick">确认为正式语义并写进 PRD</button><button>due_at 改为必填</button></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="spec">
+      <div class="spec-h">行为与交互决策<span>O6 – O9</span></div>
+      <div class="spec-b">
+
+        <div class="open-item">
+          <h4>O6 · user_response 的取值 <span class="pill">proactive_events</span></h4>
+          <p>8.1 里 <code>user_response VARCHAR「响应情况」</code> 没有枚举，但 C2 恢复确认、D13 主动消息、E5 记忆纠正三处都要落一个值，且「暂时不提醒」必须能被中断检测读回来（否则一周后又会推一次）。这个字段的取值表就是提醒频控的实现依据。</p>
+          <div class="opt"><button class="pick">定义 none / accepted / dismissed / snoozed / acted</button><button>拆成独立 feedback 表</button></div>
+        </div>
+
+        <div class="open-item">
+          <h4>O7 · 时间戳一致性校验放哪层 <span class="pill">约束层级</span></h4>
+          <p>4.5.3 给了 <code>chk_task_status_timestamps</code> 的完整断言，但注明 MVP 只做服务层。风险是：一旦有人绕过 Service 直接跑 SQL 修数据，脏状态就永久留在库里，之后所有中断检测都基于错数据。</p>
+          <div class="opt"><button class="pick">服务层 + 每日一致性巡检任务</button><button>现在就加 DB CHECK</button></div>
+          <p style="margin-top:8px;color:var(--ink3)">倾向巡检而非 CHECK：状态回退要清空时间戳，CHECK 会让「更正误操作」这类事务写起来束手束脚。</p>
+        </div>
+
+        <div class="open-item">
+          <h4>O8 · 一个连续会话，还是每个目标一个会话？ <span class="pill">conversations</span></h4>
+          <p>对话页 D1 顶部只有一个「LifeMate」，E4 历史会话列表又是按日期分的。但用户说「我们继续之前的 AI 产品吧」时，跨目标的上下文必须在同一个窗口里才接得住。当前设计是<b>单主会话 + current_focus 游标</b>，历史会话只是同一会话的时间切片。</p>
+          <div class="opt"><button class="pick">单主会话 + current_focus</button><button>按目标分会话</button><button>主会话 + 目标子会话</button></div>
+        </div>
+
+        <div class="open-item">
+          <h4>O9 · 未确认草案放多久 <span class="pill">draft 生命周期</span></h4>
+          <p>「目标草案 · 尚未写入」这类卡片（D6 / D7 / D8）如果永久有效，用户三天后回来会看到一屏陈旧卡片，且 <code>fields</code> 里的推断值早已过期。需要一个明确的过期与重开规则。</p>
+          <div class="opt"><button class="pick">30 分钟未确认即置灰，可一键重新确认</button><button>不过期</button><button>直接消失</button></div>
+        </div>
+
+        <div class="warn">这 9 条里没有一条会阻塞「先把首页骨架跑起来」，但 O3 / O4 / O6 会直接决定第一版 DDL 和接口字段，<b>建议一次定完再建库</b>。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="board wide" style="margin-top:18px">
+    <div class="spec">
+      <div class="spec-h">确认后要改哪里<span>逐项落地位置</span></div>
+      <div class="spec-b">
+        <pre><span class="c"># 每项确认后的最小改动集（不再扩散）</span>
+O1  无改动 / 或 tasks DDL + PRD 3.2 任务属性表 + B5 排序注释
+O2  milestones DDL(+3 列) + 索引 milestones(goal_id,status) + PRD 3.2 第三层
+O3  goals 字段表(+abandoned_at) + 4.5.3 时间戳矩阵(目标版) + 本原型 05 节
+O4  goals 字段表(+last_activity_at) + 写事务清单 + <span class="k">/v1/home</span> · <span class="k">/v1/goals/{id}</span> 响应字段
+O5  PRD 3.3.2 第 1 条补一句「due_at 为空的任务不参与逾期计算」+ 一条单测
+O6  proactive_events DDL CHECK + 中断检测读取规则 + C2/D13/E5 埋点
+O7  一致性巡检 SQL + Service 断言位置注释
+O8  conversations 无需改表；ChatView 路由与 current_focus 语义写进接口文档
+O9  drafts 表或 messages.metadata 增加 expires_at + draft-commit 410 分支</pre>
+        <div class="rule">这张表的目的是<b>控制改动半径</b>：每条决策只碰列出的位置。任何一条需要改超过 3 个地方，说明状态枚举又被复制了，应当先收敛。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="board wide" style="margin-top:18px">
+    <div class="spec">
+      <div class="spec-h">原型覆盖度自检<span>画了什么 / 没画什么</span></div>
+      <div class="spec-b">
+        <table class="mx">
+          <tr><th>页面</th><th>本原型</th><th>覆盖内容</th><th>缺口</th></tr>
+          <tr><td>首页 HomeView</td><td class="y">P0 完成</td><td>A1–A9 组件、6 态分支、A5 记录浮层、A6 快捷菜单、<code>GET /v1/home</code></td><td class="n">深色模式、动态字体放大后的换行</td></tr>
+          <tr><td>目标详情 GoalDetailView</td><td class="y">P0 完成</td><td>B1–B12 组件、三种目标分支、C1–C9 全部浮层、任务操作矩阵</td><td class="n">阶段编辑拖拽、里程碑 Canvas 的动效帧</td></tr>
+          <tr><td>AI 对话 ChatView</td><td class="y">P0 完成</td><td>D1–D18 组件、5 个意图场景、E1–E6 浮层、意图×写入矩阵、SSE 契约</td><td class="n">流式逐字动画节奏、错误重试的视觉</td></tr>
+          <tr><td>目标列表 GoalListView</td><td class="y">规则覆盖</td><td>分组映射、筛选翻译、搜索、空态，散见于 02 与 05 节</td><td class="x">未画整屏（结构是标准 List，编码风险低）</td></tr>
+          <tr><td>成长 GrowthView</td><td class="n">未画</td><td>仅定义「读 life_events(status=confirmed)」这一条硬规则</td><td class="x">P1，等 P0 三页数据契约稳定后再画</td></tr>
+          <tr><td>设置 SettingsView</td><td class="n">未画</td><td>仅记忆纠正入口 E5</td><td class="x">P1，但「记忆管理」是 P0 合规项，需在列表页之前定</td></tr>
+        </table>
+        <div class="rule">P0 三页已细化到「组件 + 状态 + 交互 + 接口字段」四对齐，可以直接建 SwiftUI target。<b>建议编码顺序：共享枚举与 API 层 → 首页 → 目标详情 → 对话 → 结构化卡片 → 中断恢复流。</b>状态流转测试与枚举同批提交，不留到最后。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div style="max-width:420px"><b>LifeMate · iOS 高保真交互原型</b><br>首页 / 目标详情 / AI 对话三页已细化到组件、状态、交互与接口字段。左侧是可点击的 iPhone 高保真界面，右侧是同屏对应的 SwiftUI 结构与验收规则。</div>
+  <div><b>判定依据</b><br>PRD 3.3 状态枚举统一规范<br>数据库详细设计 4.4 / 4.5 / 5.1<br>Agent 架构 · 状态写入约束<br>UI 交互原型说明 第 8 节</div>
+  <div><b>编码前动作</b><br>1 · 确认第 06 节 O1–O9<br>2 · 建 GoalStatus / TaskStatus / TaskDisplayStatus 共享枚举<br>3 · 状态流转测试（按边写）<br>4 · HomeView → GoalDetailView → ChatView</div>
+  <div style="margin-left:auto;text-align:right"><b>版本</b><br>Pre-SwiftUI 对齐稿<br>2026-11-26</div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var root=document.documentElement;
+
+/* ---------- 1. 状态标签页：同页多态切换 ---------- */
+document.querySelectorAll('.state-tabs').forEach(function(tabs){
+  var scope=tabs.closest('.phone-col')||tabs.parentElement;
+  tabs.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-target]'); if(!b)return;
+    tabs.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});
+    var id=b.getAttribute('data-target'), hit=0;
+    scope.querySelectorAll('.sview').forEach(function(v){
+      var on=(v.id===id); v.classList.toggle('on',on); if(on)hit++;
+    });
+    scope.querySelectorAll('.ovl.on').forEach(function(o){o.classList.remove('on');});
+    if(!hit)console.warn('missing sview #'+id);
+  });
+});
+
+/* ---------- 2. 标注锚点索引 ---------- */
+function ids(txt){
+  return (txt||'').split(/[\s\/／、,，\-–—（()：:·]+/).filter(function(t){return /^[A-E]\d{1,2}$/.test(t);});
+}
+var anchors={};
+function reg(sec,id,el){ var k=sec.id+'::'+id; if(!anchors[k]) anchors[k]=el; }
+document.querySelectorAll('section').forEach(function(sec){
+  // 优先级：显式 data-spec > 组件规范 h4 > spec 面板标题
+  sec.querySelectorAll('[data-spec]').forEach(function(el){ reg(sec,el.getAttribute('data-spec'),el); });
+  sec.querySelectorAll('.spec h4').forEach(function(el){ ids(el.textContent).forEach(function(t){reg(sec,t,el);}); });
+  sec.querySelectorAll('.spec .spec-h').forEach(function(el){ ids(el.textContent).forEach(function(t){reg(sec,t,el);}); });
+});
+
+/* ---------- 3. 高亮 / 闪烁 ---------- */
+var hot=null, flasher=null, flashTimer=null;
+function flash(el){
+  if(flasher) clearTimeout(flashTimer), flasher.classList.remove('flash');
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  flasher=el; flashTimer=setTimeout(function(){el.classList.remove('flash'); flasher=null;},1600);
+}
+function markHot(el){
+  if(hot===el) return;
+  if(hot) hot.classList.remove('hot');
+  el.classList.add('hot'); hot=el;
+}
+
+/* ---------- 4. 浮层 ---------- */
+function openOvl(id){
+  var o=document.getElementById(id); if(!o){console.warn('missing overlay #'+id);return;}
+  document.querySelectorAll('.ovl.on').forEach(function(x){ if(x!==o) x.classList.remove('on'); });
+  o.classList.add('on');
+}
+function closeOvls(){ document.querySelectorAll('.ovl.on').forEach(function(o){o.classList.remove('on');}); }
+
+/* ---------- 5. 手机 → 右侧规范 ---------- */
+function annoToSpec(el){
+  markHot(el);
+  var sec=el.closest('section'); if(!sec) return;
+  var t=anchors[sec.id+'::'+el.getAttribute('data-anno')];
+  if(t){ t.scrollIntoView({behavior:'smooth',block:'center'}); flash(t); }
+}
+
+/* ---------- 6. 规范 → 手机 ---------- */
+function specToPhone(sec,id){
+  var els=[].slice.call(sec.querySelectorAll('[data-anno="'+id+'"]'));
+  if(!els.length) return;
+  var vis=els.filter(function(e){return e.offsetParent!==null;})[0];
+  if(!vis){
+    var sv=els[0].closest('.sview');
+    if(sv){ var b=sec.querySelector('.state-tabs button[data-target="'+sv.id+'"]'); if(b) b.click(); vis=els[0]; }
+  }
+  if(!vis) return;
+  vis.scrollIntoView({behavior:'smooth',block:'center'});
+  markHot(vis);
+}
+Object.keys(anchors).forEach(function(k){
+  var el=anchors[k], sec=el.closest('section');
+  var list=ids(el.textContent);
+  if(el.hasAttribute('data-spec')) list=[el.getAttribute('data-spec')];
+  var hit=list.filter(function(i){return sec.querySelector('[data-anno="'+i+'"]');});
+  if(!hit.length) return;
+  el.classList.add('jumpable');
+  el.setAttribute('title','跳到原型对应组件：'+hit.join(' / '));
+  el.addEventListener('click',function(e){
+    if(e.target.closest('a,button,code[data-open]')) return;
+    if(hit.length>1){ specToPhone(sec,hit[0]); return; }
+    specToPhone(sec,hit[0]);
+  });
+});
+
+/* ---------- 7. 全局点击分派 ---------- */
+document.addEventListener('click',function(e){
+  var opener=e.target.closest('[data-open]');
+  if(opener){ e.preventDefault(); openOvl(opener.getAttribute('data-open'));
+    if(opener.hasAttribute('data-anno')) markHot(opener); return; }
+  var closer=e.target.closest('[data-close]');
+  if(closer){ closer.closest('.ovl').classList.remove('on'); return; }
+  var ovl=e.target.closest('.ovl');
+  if(ovl && e.target===ovl){ ovl.classList.remove('on'); return; }
+  var anno=e.target.closest('[data-anno]');
+  if(anno){ e.preventDefault(); annoToSpec(anno); return; }
+  var chip=e.target.closest('.chips .chip');
+  if(chip && !chip.hasAttribute('data-open')){
+    var sib=chip.parentElement.querySelectorAll('.chip');
+    var was=chip.classList.contains('on');
+    sib.forEach(function(c){c.classList.remove('on');});
+    if(!was) chip.classList.add('on');
+    return;
+  }
+  var opt=e.target.closest('.open-item .opt button');
+  if(opt){
+    opt.parentElement.querySelectorAll('button').forEach(function(b){b.classList.toggle('pick',b===opt);});
+  }
+},true);
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeOvls(); });
+
+/* ---------- 8. 缩放 ---------- */
+var zoom=document.getElementById('zoom');
+function setZoom(v,btn){
+  root.style.setProperty('--s',v);
+  if(btn) zoom.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===btn);});
+}
+if(zoom){
+  zoom.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-z]'); if(b) setZoom(b.getAttribute('data-z'),b);
+  });
+  var init=zoom.querySelector('button.on')||zoom.querySelector('button[data-z]');
+  if(init) setZoom(init.getAttribute('data-z'),init);
+}
+
+/* ---------- 9. 吸顶偏移：手机列不被顶栏盖住 ---------- */
+var tbar=document.querySelector('.topbar');
+function measure(){
+  if(!tbar) return;
+  var h=Math.ceil(tbar.getBoundingClientRect().height);
+  if(h>0) root.style.setProperty('--tb',h+'px');
+}
+measure();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+window.addEventListener('resize',measure);
+setTimeout(measure,400);
+
+/* ---------- 10. 导航高亮 ---------- */
+var links=[].slice.call(document.querySelectorAll('.nav a[href^="#"]'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
+function onScroll(){
+  var y=window.pageYOffset+150, cur=-1;
+  secs.forEach(function(s,i){ if(s && s.offsetTop<=y) cur=i; });
+  if(window.innerHeight+window.pageYOffset>=document.body.scrollHeight-4) cur=secs.length-1;
+  links.forEach(function(a,i){ a.classList.toggle('on',i===cur); });
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+window.addEventListener('resize',onScroll);
+onScroll();
+
+/* ---------- 11. 首屏提示 ---------- */
+var lg=document.querySelector('.legend');
+if(lg){ var s=document.createElement('span'); s.className='hinthint'; s.textContent='点击右侧规范可跳回左侧组件'; lg.appendChild(s); }
+})();
+</script>
+</body>
+</html>

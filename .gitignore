@@ -1,0 +1,19 @@
+# 密钥：真 Key 只留在本机，不进仓库
+Config/Secrets.xcconfig
+LifeMate/ModelKey.json
+
+# Xcode / SwiftPM 产物
+build/
+DerivedData/
+.swiftpm/
+.build/
+*.xcuserstate
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# 本地工具产物（IDE 分享包、截图、agent 草稿）
+.trae-html-share-packages/
+.screenshots/
+.superpowers/
