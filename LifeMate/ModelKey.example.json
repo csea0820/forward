@@ -1,0 +1,6 @@
+{
+  "_说明": "复制本文件为同目录的 ModelKey.json 并填入自己的 Key（ModelKey.json 已被 .gitignore 挡住，不会进仓库）。api_key 留空表示未配置，对话会退回本地固定回复，App 其余功能不受影响。",
+  "api_key": "",
+  "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "model": "qwen-plus"
+}
